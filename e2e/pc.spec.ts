@@ -142,7 +142,7 @@ test("一覧の小分類の「＋」から、その分類の候補を開く", as
   await shot(page, "pc-plus-list");
 });
 
-test("先頭でさらに上へスクロールすると同期し、続けても通信しない", async ({
+test("先頭でさらに上へスクロールすると同期し、最新なら通信せずに伝える", async ({
   page,
 }) => {
   let reads = 0;
@@ -155,24 +155,32 @@ test("先頭でさらに上へスクロールすると同期し、続けても�
       await page.waitForTimeout(40);
     }
   };
-  const sync = async () => {
-    await wheelUp(4);
-    await expect(page.getByText("同期しています")).toBeVisible();
-    await expect(page.getByText("最新の状態です")).toBeVisible();
-    await expect(page.getByText("最新の状態です")).toBeHidden();
-  };
+  const hint = page.getByText("上にスクロールして同期");
+  const syncing = page.getByText("同期しています");
+  const latest = page.getByText("最新の状態です");
   await page.mouse.move(600, 500);
-
-  // 少しだけなら、同期せずに元へ戻る
-  await wheelUp(1);
-  await expect(page.getByText("上にスクロールして同期")).toBeVisible();
-  await expect(page.getByText("上にスクロールして同期")).toBeHidden();
 
   // 読んでから10秒たつのを待つ
   await page.waitForTimeout(10_500);
+
+  // 少しだけなら、同期せずに元へ戻る
+  await wheelUp(1);
+  await expect(hint).toBeVisible();
+  await expect(hint).toBeHidden();
   expect(reads).toBe(0);
-  await sync();
+
+  await wheelUp(4);
+  await expect(syncing).toBeVisible();
+  await expect(latest).toBeVisible();
+  await expect(latest).toBeHidden();
   expect(reads).toBe(1);
-  await sync();
+
+  // 最新なら、少しのスクロールでもすぐに伝える。続けている間は出したままにする
+  await wheelUp(1);
+  await expect(latest).toBeVisible();
+  await expect(syncing).toBeHidden();
+  await wheelUp(40);
+  await expect(latest).toBeVisible();
+  await expect(latest).toBeHidden();
   expect(reads).toBe(1);
 });

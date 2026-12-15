@@ -95,8 +95,17 @@ export function createOutbox(userId: string, client: QueryClient) {
     return running;
   }
 
+  /** 読んだばかりで、送る操作もない */
+  function isFresh() {
+    const { ops, status } = store.getState();
+    const at = client.getQueryState(PANTRY_KEY)?.dataUpdatedAt ?? 0;
+    const age = Date.now() - at;
+    return age >= 0 && age < FRESH_MS && !ops.length && status === "idle";
+  }
+
   return {
     store,
+    isFresh,
     push(op: Op) {
       store.setState((s) => ({ ops: [...s.ops, op] }));
       void run(false).then((ok) => {
@@ -106,15 +115,8 @@ export function createOutbox(userId: string, client: QueryClient) {
     },
     /** たまった操作を送り、最新の在庫を読み直す */
     sync: () => run(true),
-    /** 引っ張った時の同期。読んだばかりで、送る操作もなければ、通信せずに済ませる */
-    async refresh() {
-      const { ops, status } = store.getState();
-      const at = client.getQueryState(PANTRY_KEY)?.dataUpdatedAt ?? 0;
-      const age = Date.now() - at;
-      const fresh = age >= 0 && age < FRESH_MS;
-      if (fresh && !ops.length && status === "idle") return true;
-      return run(true);
-    },
+    /** 引っ張った時の同期。最新の状態なら、通信せずに済ませる */
+    refresh: async () => isFresh() || run(true),
     clear() {
       store.setState({ ops: [], status: "idle" });
       store.persist.clearStorage();

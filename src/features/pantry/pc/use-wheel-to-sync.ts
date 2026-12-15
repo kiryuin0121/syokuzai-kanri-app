@@ -3,65 +3,64 @@
 import { type RefObject, useEffect, useEffectEvent } from "react";
 import { type ListSync, SYNC_HOLD } from "../components/list-sync";
 
-/** これだけ間が空いたら、別のスクロールとみなす */
-const GAP_MS = 200;
+/** これだけ間が空いたら、スクロールをやめたとみなす */
+const GAP_MS = 400;
 /** スクロールの量に対して、一覧を下げる割合。マウスのホイールなら3目盛りで同期する */
 const RATIO = 0.2;
 
 /**
  * 一覧が先頭にある時に、さらに上へスクロールすると同期する。
- * 下から一気に先頭まで送った時の勢いでは、同期しない。
+ * 最新の状態なら、通信せずにそのことを伝える。
+ * 先頭での上へのスクロールには、いつも何かの反応を返す。
  */
 export function useWheelToSync(
   ref: RefObject<HTMLElement | null>,
   list: ListSync,
 ) {
-  const isBusy = useEffectEvent(() => list.busy.current);
-  const pullTo = useEffectEvent((to: number) => {
+  /** 同期か、結果の表示を始めたら true */
+  const up = useEffectEvent((sum: number) => {
+    if (list.busy.current) {
+      list.keep();
+      return true;
+    }
+    if (list.isFresh()) {
+      void list.tell();
+      return true;
+    }
+    if (sum * RATIO >= SYNC_HOLD) {
+      void list.sync();
+      return true;
+    }
     list.setPhase("pull");
-    list.moveTo(to);
+    list.moveTo(sum * RATIO);
+    return false;
   });
-  const sync = useEffectEvent(() => void list.sync());
   const close = useEffectEvent(() => void list.close());
+  const dismiss = useEffectEvent(() => list.dismiss());
 
   useEffect(() => {
     const box = ref.current;
     if (!box) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let scrolling = false;
-    let armed = false;
     let sum = 0;
 
     const cancel = () => {
-      if (armed && sum > 0) close();
-      armed = false;
+      clearTimeout(timer);
+      if (sum > 0) close();
       sum = 0;
     };
     const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey) return;
-      if (!scrolling) {
-        scrolling = true;
-        armed = box.scrollTop <= 0 && !isBusy();
-        sum = 0;
-      }
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        scrolling = false;
-        cancel();
-      }, GAP_MS);
-
-      if (!armed || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       if (e.deltaY > 0) {
         cancel();
+        dismiss();
         return;
       }
+      if (box.scrollTop > 0 || e.deltaY === 0) return;
+      clearTimeout(timer);
       sum -= e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 33 : 1);
-      if (sum * RATIO < SYNC_HOLD) {
-        pullTo(sum * RATIO);
-        return;
-      }
-      armed = false;
-      sync();
+      if (up(sum)) sum = 0;
+      else timer = setTimeout(cancel, GAP_MS);
     };
 
     box.addEventListener("wheel", onWheel, { passive: true });

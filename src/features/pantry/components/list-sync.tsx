@@ -28,6 +28,8 @@ export const SYNC_HOLD = 56;
 /** すぐ終わっても、同期したことが分かるだけの間は見せる */
 const SPIN_MS = 700;
 const RESULT_MS = 600;
+/** 同期せずに結果だけを伝える時は、読めるだけの間を足す */
+const TELL_MS = 1200;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -39,6 +41,8 @@ export function useListSync() {
   const [phase, setPhase] = useState<Phase>("idle");
   const busy = useRef(false);
   const alive = useRef(true);
+  /** 結果を見せておく時刻 */
+  const until = useRef(0);
 
   useEffect(() => {
     alive.current = true;
@@ -57,20 +61,55 @@ export function useListSync() {
     if (alive.current && !busy.current && y.get() < 1) setPhase("idle");
   };
 
+  /** 結果を見せる時間を延ばす */
+  const keep = (ms = RESULT_MS) => {
+    until.current = Math.max(until.current, Date.now() + ms);
+  };
+
+  /** 結果をすぐにしまう */
+  const dismiss = () => {
+    until.current = 0;
+  };
+
+  const show = async (result: "done" | "failed", ms: number) => {
+    setPhase(result);
+    moveTo(SYNC_HOLD);
+    until.current = 0;
+    keep(ms);
+    while (alive.current && Date.now() < until.current) await wait(50);
+    busy.current = false;
+    if (alive.current) void close();
+  };
+
+  /** 同期せずに、最新の状態であることだけを伝える */
+  const tell = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    await show("done", TELL_MS);
+  };
+
   const sync = async () => {
     if (busy.current) return;
     busy.current = true;
     setPhase("syncing");
     moveTo(SYNC_HOLD);
     const [ok] = await Promise.all([outbox.refresh(), wait(SPIN_MS)]);
-    if (!alive.current) return;
-    setPhase(ok ? "done" : "failed");
-    await wait(RESULT_MS);
-    busy.current = false;
-    if (alive.current) void close();
+    if (alive.current) await show(ok ? "done" : "failed", RESULT_MS);
   };
 
-  return { y, phase, setPhase, busy, moveTo, sync, close };
+  return {
+    y,
+    phase,
+    setPhase,
+    busy,
+    isFresh: outbox.isFresh,
+    moveTo,
+    keep,
+    dismiss,
+    tell,
+    sync,
+    close,
+  };
 }
 
 export type ListSync = ReturnType<typeof useListSync>;
