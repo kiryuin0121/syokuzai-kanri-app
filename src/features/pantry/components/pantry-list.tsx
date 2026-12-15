@@ -1,0 +1,122 @@
+"use client";
+
+import { AnimatePresence, LayoutGroup, motion } from "motion/react";
+import type { ReactNode } from "react";
+import { inParens, Roll } from "@/components/ui/roll";
+import { cn } from "@/lib/cn";
+import { EXIT, SPRING } from "@/lib/springs";
+import { toSections } from "../model";
+
+type Entry = { key: string; category: string; subcategory: string | null };
+
+/**
+ * 大分類 → 中分類 → 品のタイルの一覧。
+ * 品が増減すると、残る品は新しい位置へ滑り、外れる品は縮んで消え、加わる品は膨らんで現れる。
+ */
+export function PantryList<T extends Entry>({
+  items,
+  counts,
+  notes,
+  lead,
+  children,
+}: {
+  items: T[];
+  /** 見出しの横の、買うものの数 */
+  counts?: Map<string, number>;
+  notes?: Map<string, string>;
+  /** 最初の分類の上にも区切りの線を引く */
+  lead?: boolean;
+  children: (item: T) => ReactNode;
+}) {
+  return (
+    <LayoutGroup>
+      <div className="relative">
+        <AnimatePresence initial={false} mode="popLayout">
+          {toSections(items).map((section, n) => {
+            const count = counts?.get(section.category) ?? 0;
+            const note = notes?.get(section.category);
+            return (
+              <motion.section
+                key={section.category}
+                data-category={section.category}
+                aria-label={section.category}
+                layout="position"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, transition: EXIT }}
+                transition={SPRING.move}
+                className={cn(
+                  "relative w-full border-t pb-4",
+                  n > 0 || lead
+                    ? "border-line-strong pt-3.5"
+                    : "border-transparent pt-px",
+                )}
+              >
+                <h2 className="flex flex-wrap items-baseline gap-2.5 font-bold text-[17px]">
+                  {section.category}
+                  {count > 0 && (
+                    <Roll
+                      value={count}
+                      format={inParens}
+                      className="-ml-1 text-[15px] text-red"
+                    />
+                  )}
+                  {note && (
+                    <span className="font-normal text-[13px] text-ink-2">
+                      {note}
+                    </span>
+                  )}
+                </h2>
+                <AnimatePresence initial={false} mode="popLayout">
+                  {section.groups.map((group) => (
+                    <motion.div
+                      key={group.subcategory ?? ""}
+                      layout="position"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0, transition: EXIT }}
+                      transition={SPRING.move}
+                      className="relative w-full"
+                    >
+                      {group.subcategory ? (
+                        <h3 className="mt-2.5 mb-1.5 text-[12px] text-ink-2">
+                          {group.subcategory}
+                        </h3>
+                      ) : (
+                        <div className="h-2.5" />
+                      )}
+                      <ul className="relative grid grid-cols-4 gap-2 min-[520px]:grid-cols-[repeat(auto-fill,minmax(84px,1fr))] pc:grid-cols-[repeat(auto-fill,100px)] pc:gap-2.5">
+                        <AnimatePresence initial={false} mode="popLayout">
+                          {group.items.map((item) => (
+                            <motion.li
+                              key={item.key}
+                              layout="position"
+                              initial={{ opacity: 0, scale: 0.7 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              exit={{
+                                opacity: 0,
+                                scale: 0.8,
+                                transition: EXIT,
+                              }}
+                              transition={{
+                                ...SPRING.enter,
+                                layout: SPRING.move,
+                              }}
+                              className="min-w-0"
+                            >
+                              {children(item)}
+                            </motion.li>
+                          ))}
+                        </AnimatePresence>
+                      </ul>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              </motion.section>
+            );
+          })}
+        </AnimatePresence>
+      </div>
+    </LayoutGroup>
+  );
+}

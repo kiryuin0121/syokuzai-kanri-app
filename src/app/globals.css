@@ -1,26 +1,101 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  /* 色（実装指示書 2） */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-ink: #222222;
+  --color-ink-2: #5c5c5c;
+  --color-ink-hover: #404040;
+  --color-red: #b52a17;
+  --color-red-hover: #9e2110;
+  --color-nai-bg: #f9d3c9;
+  --color-suk-tag: #fde3dc;
+  --color-tile-aru: #d6d6d6;
+  --color-tile-suk: #e0a090;
+  --color-tile-nai: #e9b2a4;
+  --color-line: #e2e2e2;
+  --color-line-strong: #bdbdbd;
+  --color-line-bar: #cfcfcf;
+  --color-control: #8a8a8a;
+  --color-option: #c9c9c9;
+  --color-side: #fafafa;
+  --color-side-active: #eaeaea;
+  --color-mono: #e4e4e4;
+  --color-mono-ink: #444444;
+  --color-highlight: #ffe98a;
+  --color-scrim: rgb(0 0 0 / 0.3);
+  --color-login: #f4f4f4;
+
+  --radius-tile: 8px;
+  --radius-option: 10px;
+  --radius-input: 6px;
+  --radius-toast: 10px;
+  --radius-sheet: 16px;
+  --radius-dialog: 12px;
+  --radius-button: 24px;
+
+  --shadow-toast: 0 4px 12px rgb(0 0 0 / 0.18);
+  --shadow-fab: 0 4px 12px rgb(0 0 0 / 0.16);
+
+  --breakpoint-*: initial;
+  --breakpoint-pc: 1024px;
+
+  --font-sans: var(--font-biz), "BIZ UDPGothic", "Yu Gothic UI", sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-white);
+    color: var(--color-ink);
+    font-size: 16px;
+    line-height: normal;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+  button,
+  [role="button"],
+  select,
+  input[type="date"] {
+    cursor: pointer;
+  }
+  button {
+    touch-action: manipulation;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  input::placeholder {
+    color: var(--color-ink-2);
+    opacity: 1;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* 横の一覧の、スクロールバーを出さない */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* 下に固定する部品の余白。ホームバーのある端末では、その分だけ上げる */
+@utility bottom-safe-* {
+  bottom: max(--value(integer) * 1px, env(safe-area-inset-bottom) + 12px);
+}
+@utility pb-safe-* {
+  padding-bottom: max(
+    --value(integer) *
+    1px,
+    env(safe-area-inset-bottom) +
+    6px
+  );
 }

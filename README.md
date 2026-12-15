@@ -1,36 +1,107 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 食材管理アプリ
 
-## Getting Started
+家の食材を「ある・少ない・ない」の3つの状態で管理し、売り場で買うものがすぐ分かる Web アプリです。スマホ（1024px 未満）と PC（1024px 以上）で配置が切り替わり、同じアカウントで在庫を共有します。
 
-First, run the development server:
+## できること
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- 食材の状態と期限の記録、一覧から外す操作と、その取り消し
+- 買うもの・期限が近い品（3日以内）の表示
+- 185品の候補からの追加と、候補にない食材の登録
+- 在庫と候補の検索
+- 複数の品の状態をまとめて変える（PC）
+- 通信できない間の変更を端末にため、つながった時に送る
+
+## 技術
+
+| 役割 | 使うもの |
+|---|---|
+| フレームワーク | Next.js 16（App Router、Cache Components、React Compiler）、React 19、TypeScript |
+| 見た目 | Tailwind CSS 4、Radix UI（ダイアログ）、Motion（動き） |
+| 状態 | Zustand（画面の状態、送信待ちの操作）、TanStack Query（サーバーのデータ） |
+| フォームと検証 | React Hook Form、Zod |
+| 認証 | Better Auth（メールアドレスとパスワード） |
+| DB | Neon（PostgreSQL）、Prisma 7 |
+| 品質 | Biome、Vitest、Playwright |
+
+## 開発の始め方
+
+Node.js 22 と、Neon の PostgreSQL が必要です。
+
+1. 依存関係を入れる。
+
+   ```sh
+   npm install
+   ```
+
+2. `.env.development.local` を作る。
+
+   ```sh
+   DATABASE_URL=            # アプリの接続先（プールを通す接続）
+   DATABASE_URL_UNPOOLED=   # マイグレーション用の直接の接続
+   BETTER_AUTH_SECRET=      # 32文字以上のランダムな文字列
+   ```
+
+3. テーブルを作り、起動する。
+
+   ```sh
+   npm run db:migrate
+   npm run dev
+   ```
+
+## コマンド
+
+| コマンド | 内容 |
+|---|---|
+| `npm run dev` | 開発用サーバー（http://localhost:3000） |
+| `npm run build` / `npm start` | 本番用のビルドと起動 |
+| `npm run lint` / `npm run format` | Biome の検査／自動修正 |
+| `npm run typecheck` | 型の検査 |
+| `npm test` | 在庫の計算・日付・検索のテスト |
+| `npm run test:e2e` | ブラウザでの通しのテスト。初回は `npx playwright install chromium` が必要 |
+| `npm run db:migrate` | スキーマの変更からマイグレーションを作って当てる |
+
+環境変数 `BASE_URL` に URL を入れると、公開した環境に対しても通しのテストを動かせます。テストは使い捨てのアカウントを作り、最後に削除します。
+
+## 構成
+
+```
+prisma/                  スキーマとマイグレーション
+public/icons/            食材の絵（WebP、168×168）
+e2e/                     ブラウザでの通しのテスト
+src/
+  app/                   ページと API
+  components/ui/         ボタン、入力欄、アイコンなど
+  features/auth/         ログインと新規登録
+  features/pantry/
+    catalog.ts           候補の食材、分類、並び順
+    schema.ts            Zod のスキーマと型
+    model.ts             在庫の計算（画面とサーバーで同じ規則）
+    server.ts            DB の読み書き
+    state/               画面の状態、操作、送信待ちの操作
+    components/          SP と PC で共通の部品
+    sp/ ・ pc/           それぞれの配置
+  lib/                   認証、DB、アプリ名など
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+アプリ名は `src/lib/app.ts` の1か所で決めています。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## API
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+どの操作も、終わった後の在庫 `{ items, changes }` を返します。ログインしていない時は 401 です。
 
-## Learn More
+| メソッドとパス | 内容 |
+|---|---|
+| `GET /api/items` | 在庫と、最近の変更を読む |
+| `POST /api/items` | 品を加える |
+| `PATCH /api/items` | 状態と期限を変える |
+| `DELETE /api/items` | 一覧から外す |
+| `DELETE /api/changes` | 変更を取り消す |
+| `/api/auth/*` | Better Auth |
 
-To learn more about Next.js, take a look at the following resources:
+変更には、画面で作った記録の ID を付けて送ります。同じ ID の操作が2度届いても、1度だけ当たります。
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 公開
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Vercel に公開します。本番へのビルドの時に、マイグレーションが自動で当たります（`scripts/vercel-build.mjs`）。
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+必要な環境変数は `DATABASE_URL`、`DATABASE_URL_UNPOOLED`、`BETTER_AUTH_SECRET` です。プレビュー環境も本番と同じ DB につながります。

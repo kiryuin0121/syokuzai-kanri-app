@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---- better-auth ----
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  items         Item[]
+  changes       Change[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rate_limit")
+}
+
+// ---- 在庫 ----
+
+/// ある / 少ない / ない
+enum ItemState {
+  aru
+  suk
+  nai
+}
+
+/// 一覧にある品
+model Item {
+  id          String    @id @db.Uuid
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// 候補から加えた品は、候補の id。自分で登録した品は null
+  candidateId String?
+  name        String
+  icon        String?
+  category    String
+  subcategory String?
+  state       ItemState
+  due         DateTime? @db.Date
+  createdAt   DateTime
+  updatedAt   DateTime
+
+  @@unique([userId, candidateId])
+  @@index([userId])
+  @@map("item")
+}
+
+/// 品を変えた記録。「最近変えた品」と「元に戻す」に使う
+model Change {
+  id        String   @id @db.Uuid
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itemId    String   @db.Uuid
+  /// 変える前の品。加えた時は null
+  before    Json?
+  /// 変えた後の品。外した時は null
+  after     Json?
+  /// 買うものの表示で「買った」にした時だけ true
+  bought    Boolean  @default(false)
+  createdAt DateTime
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("change")
+}

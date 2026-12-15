@@ -1,0 +1,74 @@
+import { expect, shot, test } from "./account";
+
+test("加える・選ぶ・まとめて変える・検索・元に戻す", async ({ page }) => {
+  const button = (name: string | RegExp) => page.getByRole("button", { name });
+  await shot(page, "pc-0-empty");
+
+  await button("食材を加える").click();
+  for (const name of ["にんじん", "キャベツ", "豆腐", "牛乳"]) {
+    await page.getByLabel("候補から探す").fill(name);
+    await page.getByRole("button", { name, exact: true }).click();
+  }
+  await button("検索をやめる").click();
+  await shot(page, "pc-1-add");
+  await button("候補にない食材を登録").click();
+  const register = page.getByRole("dialog", { name: "候補にない食材を登録" });
+  await register.getByLabel("名前", { exact: true }).fill("ビーツ");
+  await register.getByLabel("分類").selectOption({ index: 1 });
+  await shot(page, "pc-2-register");
+  await register.getByRole("button", { name: "登録して選ぶ" }).click();
+  await button("5品を加える").click();
+  await expect(button("ビーツ、ある")).toBeVisible();
+  await shot(page, "pc-3-list");
+
+  // 状態の選択は、Esc で保存せずに閉じる
+  await button("にんじん、ある").click();
+  await page.getByRole("radio", { name: "ない", exact: true }).click();
+  await shot(page, "pc-4-item");
+  await page.keyboard.press("Escape");
+  await expect(button("決定")).toBeHidden();
+  await expect(button("にんじん、ある")).toBeVisible();
+
+  // 複数選択
+  await button("にんじん、ある").hover();
+  await button("にんじんを選ぶ").click();
+  await button("豆腐、ある").click();
+  await expect(
+    page.getByRole("heading", { name: /2\s*品を選択中/ }),
+  ).toBeVisible();
+  await page.getByRole("radio", { name: "ない", exact: true }).click();
+  await shot(page, "pc-5-multi");
+  await button("決定").click();
+  await expect(button("買うもの(2)")).toBeVisible();
+  await expect(page.getByText("2品を「ない」にしました")).toBeVisible();
+  await shot(page, "pc-6-saved");
+  await button("元に戻す").click();
+  await expect(button("買うもの(0)")).toBeVisible();
+
+  // 検索
+  await page.getByLabel("在庫を探す").fill("にん");
+  await expect(page.getByText("を含む 1品")).toBeVisible();
+  await shot(page, "pc-7-search");
+  await button("検索をやめる").click();
+
+  // 一覧から外す
+  await button("ビーツ、ある").click();
+  await button("一覧から外す").click();
+  await expect(button("ビーツ、ある")).toBeHidden();
+});
+
+test("通信できない間の変更は、つながった後に送る", async ({ page }) => {
+  const button = (name: string | RegExp) => page.getByRole("button", { name });
+  await button("食材を加える").click();
+  await page.getByRole("button", { name: "にんじん", exact: true }).click();
+  await page.route("**/api/items", (r) => r.abort());
+  await button("1品を加える").click();
+  await expect(button("にんじん、ある")).toBeVisible();
+  await expect(button("同期できません")).toBeVisible({ timeout: 30_000 });
+  await shot(page, "pc-8-failed");
+  await page.unroute("**/api/items");
+  await button("同期できません").click();
+  await expect(button("同期できません")).toBeHidden();
+  await page.reload();
+  await expect(button("にんじん、ある")).toBeVisible();
+});

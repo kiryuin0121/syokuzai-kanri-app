@@ -1,0 +1,133 @@
+import { createStore } from "zustand/vanilla";
+import type { Item } from "../schema";
+
+export type View = "all" | "buy" | "due";
+
+/** 一覧の上に重なる画面。SP では全画面か下から出る面、PC では右の欄かダイアログになる */
+export type Layer =
+  | { name: "item"; id: string }
+  | { name: "search" }
+  | { name: "add"; query: string }
+  | { name: "register" }
+  | { name: "settings" }
+  | { name: "delete" };
+
+export type LayerName = Layer["name"];
+
+/** 候補にない食材として登録した、一覧に加える前の品 */
+export type Draft = Omit<Item, "updatedAt">;
+
+export type Toast = { id: string; text: string; changeIds: string[] };
+
+export type UiState = {
+  view: View;
+  /** 買うものの表示で「買った」にした品と、その記録の id */
+  bought: Record<string, string>;
+  /** PC の検索の語 */
+  query: string;
+  /** PC の複数選択 */
+  multi: string[];
+  layers: Layer[];
+  /** 候補の画面で選んだ品（候補の id か、登録した品の id） */
+  picks: string[];
+  drafts: Draft[];
+  toast: Toast | null;
+};
+
+const TOAST_MS = 5000;
+
+type HistoryState = { pantryLayers?: Layer[] } | null;
+
+export function createUi() {
+  const store = createStore<UiState>(() => ({
+    view: "all",
+    bought: {},
+    query: "",
+    multi: [],
+    layers: [],
+    picks: [],
+    drafts: [],
+    toast: null,
+  }));
+  const { getState: get, setState: set } = store;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const write = (layers: Layer[], method: "pushState" | "replaceState") => {
+    set({ layers });
+    window.history[method](
+      { ...window.history.state, pantryLayers: layers },
+      "",
+    );
+  };
+
+  const toggle = (list: string[], id: string) =>
+    list.includes(id) ? list.filter((v) => v !== id) : [...list, id];
+
+  return {
+    store,
+
+    /** ブラウザの「戻る」で、重なった画面を1つずつ閉じられるようにする */
+    connectHistory() {
+      if ((window.history.state as HistoryState)?.pantryLayers?.length) {
+        write([], "replaceState");
+      }
+      const onPop = (e: PopStateEvent) => {
+        const next = (e.state as HistoryState)?.pantryLayers ?? [];
+        if (JSON.stringify(next) !== JSON.stringify(get().layers)) {
+          set({ layers: next });
+        }
+      };
+      window.addEventListener("popstate", onPop);
+      return () => {
+        window.removeEventListener("popstate", onPop);
+        clearTimeout(timer);
+      };
+    },
+    open(layer: Layer) {
+      if (layer.name === "add") set({ picks: [], drafts: [] });
+      write([...get().layers, layer], "pushState");
+    },
+    /** いちばん上の画面を、別の画面に置き換える */
+    replace(layer: Layer) {
+      write([...get().layers.slice(0, -1), layer], "replaceState");
+    },
+    close(count = 1) {
+      const { layers } = get();
+      const n = Math.min(count, layers.length);
+      if (!n) return;
+      set({ layers: layers.slice(0, -n) });
+      window.history.go(-n);
+    },
+
+    setView: (view: View) => set({ view, bought: {}, multi: [] }),
+    setQuery: (query: string) => set({ query, multi: [] }),
+    markBought: (itemId: string, changeId: string) =>
+      set((s) => ({ bought: { ...s.bought, [itemId]: changeId } })),
+    unmarkBought: (changeIds: string[]) =>
+      set((s) => ({
+        bought: Object.fromEntries(
+          Object.entries(s.bought).filter(([, c]) => !changeIds.includes(c)),
+        ),
+      })),
+    toggleMulti: (id: string) => set((s) => ({ multi: toggle(s.multi, id) })),
+    clearMulti: () => set({ multi: [] }),
+    togglePick: (id: string) => set((s) => ({ picks: toggle(s.picks, id) })),
+    addDraft: (draft: Draft) =>
+      set((s) => ({
+        drafts: [...s.drafts, draft],
+        picks: [...s.picks, draft.id],
+      })),
+
+    showToast(text: string, changeIds: string[]) {
+      clearTimeout(timer);
+      set({ toast: { id: crypto.randomUUID(), text, changeIds } });
+      timer = setTimeout(() => set({ toast: null }), TOAST_MS);
+    },
+    hideToast() {
+      clearTimeout(timer);
+      set({ toast: null });
+    },
+  };
+}
+
+export type Ui = ReturnType<typeof createUi>;

@@ -1,0 +1,506 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { bareInput, fieldBox } from "@/components/ui/field";
+import {
+  CloseIcon,
+  GearIcon,
+  PlusIcon,
+  SearchIcon,
+} from "@/components/ui/icons";
+import { APP_NAME } from "@/lib/app";
+import { cn } from "@/lib/cn";
+import { SPRING, spring } from "@/lib/springs";
+import { AddButton } from "../components/add-button";
+import { ItemEditor } from "../components/item-editor";
+import { PantryList } from "../components/pantry-list";
+import { RegisterForm } from "../components/register-form";
+import { SearchCandidates } from "../components/search-candidates";
+import {
+  DELETE_TEXT,
+  DELETE_TITLE,
+  DeleteActions,
+  SettingsBody,
+} from "../components/settings";
+import { SyncAlert } from "../components/sync-alert";
+import { Tile } from "../components/tile";
+import { Toast } from "../components/toast";
+import { ViewSwitch } from "../components/view-switch";
+import { usePantry, useUi } from "../state/provider";
+import type { View } from "../state/ui";
+import { useCategoryScroll } from "../use-category-scroll";
+import { useCandidates, useInventory } from "../use-lists";
+import { CategoryRows } from "./category-rows";
+import { Dialog } from "./dialog";
+import { MultiPanel, PickedPanel, RecentPanel } from "./panels";
+
+const AFTER_ADD = 260;
+
+export function PcApp() {
+  const { ui, snapshot, today, actions } = usePantry();
+  const layers = useUi((s) => s.layers);
+  const view = useUi((s) => s.view);
+  const bought = useUi((s) => s.bought);
+  const multi = useUi((s) => s.multi);
+  const query = useUi((s) => s.query);
+
+  const add = layers.find((l) => l.name === "add");
+  const itemLayer = layers.find((l) => l.name === "item");
+  const item = snapshot.items.find((i) => i.id === itemLayer?.id);
+  const multiItems = multi.flatMap(
+    (id) => snapshot.items.find((i) => i.id === id) ?? [],
+  );
+
+  const word = query.trim();
+  const inventory = useInventory(query);
+  const scroll = useCategoryScroll(inventory.shownCategories);
+  const { toTop } = scroll;
+
+  const adding = add !== undefined;
+  const addQuery = add?.query ?? "";
+  const [candidateQuery, setCandidateQuery] = useState(addQuery);
+  const candidates = useCandidates(candidateQuery);
+  const addScroll = useCategoryScroll(candidates.categories);
+  const addToTop = addScroll.toTop;
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 候補の画面を開くたびに、渡された語から始める
+  useLayoutEffect(() => setCandidateQuery(addQuery), [addQuery, adding]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 語を変えたら、先頭から見せる
+  useLayoutEffect(toTop, [word]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 語を変えたら、先頭から見せる
+  useLayoutEffect(addToTop, [candidateQuery]);
+
+  // Esc で、保存せずに状態の選択を閉じる
+  const editing = layers.at(-1)?.name === "item";
+  useEffect(() => {
+    if (!editing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.isComposing) ui.close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editing, ui]);
+
+  /** 状態の選択を開いている時は、それと入れ替える */
+  const go = (layer: Parameters<typeof ui.open>[0]) =>
+    itemLayer ? ui.replace(layer) : ui.open(layer);
+  const closeItem = () => {
+    if (itemLayer) ui.close();
+  };
+  const toggleMulti = (id: string) => {
+    closeItem();
+    ui.toggleMulti(id);
+  };
+  const changeView = (next: View) => {
+    closeItem();
+    toTop();
+    ui.setView(next);
+  };
+
+  const buying = view === "buy" && !word;
+  const canMark = view === "all" && !word;
+  const panel = add
+    ? "add"
+    : multiItems.length
+      ? "multi"
+      : item
+        ? `item-${item.id}`
+        : "recent";
+
+  return (
+    <div className="fixed inset-0 grid grid-cols-[232px_minmax(0,1fr)_320px] grid-rows-[72px_minmax(0,1fr)] overflow-hidden bg-white">
+      <aside className="row-span-2 flex flex-col overflow-hidden border-line border-r bg-side px-4 pt-6">
+        <h1 className="h-[34px] shrink-0 whitespace-nowrap pl-2 font-bold text-[20px]">
+          {APP_NAME}
+        </h1>
+        <div className="h-9 shrink-0 pl-2">
+          <SyncAlert />
+        </div>
+        <div className="relative min-h-0 flex-1">
+          <AnimatePresence initial={false}>
+            <motion.nav
+              key={add ? "add" : "inventory"}
+              aria-label={add ? "候補の分類" : "分類"}
+              className="absolute inset-0 overflow-y-auto pb-6"
+              initial={{ opacity: 0, x: 14 }}
+              animate={{
+                opacity: 1,
+                x: 0,
+                transition: { ...SPRING.move, delay: 0.06 },
+              }}
+              exit={{ opacity: 0, x: -10, transition: { duration: 0.16 } }}
+            >
+              {add ? (
+                <CategoryRows
+                  id="add"
+                  heads={["候補の分類", "加えられる品"]}
+                  rows={candidates.allCategories.map((c) => ({
+                    category: c,
+                    count: candidates.remaining.get(c) ?? 0,
+                    faded: !candidates.categories.includes(c),
+                  }))}
+                  current={addScroll.current}
+                  onSelect={addScroll.jump}
+                />
+              ) : (
+                <CategoryRows
+                  id="inventory"
+                  red
+                  heads={["分類", "買うもの"]}
+                  rows={inventory.allCategories.map((c) => ({
+                    category: c,
+                    count: inventory.counts.get(c) ?? 0,
+                    faded: !inventory.shownCategories.includes(c),
+                  }))}
+                  current={scroll.current}
+                  onSelect={scroll.jump}
+                />
+              )}
+            </motion.nav>
+          </AnimatePresence>
+        </div>
+      </aside>
+
+      <header className="col-span-2 flex items-center gap-6 border-line border-b pr-8 pl-10">
+        {add ? (
+          <SearchBox
+            key="add"
+            label="候補から探す"
+            value={candidateQuery}
+            onChange={setCandidateQuery}
+          />
+        ) : (
+          <SearchBox
+            key="inventory"
+            label="在庫を探す"
+            value={query}
+            onChange={(q) => {
+              closeItem();
+              ui.setQuery(q);
+            }}
+          />
+        )}
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.95 }}
+          transition={SPRING.press}
+          onClick={() => go({ name: "settings" })}
+          className="-mr-2.5 ml-auto flex h-10 items-center gap-2 rounded-lg px-2.5 text-[15px] transition-colors hover:bg-[#f0f0f0]"
+        >
+          <GearIcon />
+          設定
+        </motion.button>
+      </header>
+
+      <main className="relative min-h-0 overflow-hidden">
+        <motion.div
+          layoutScroll
+          {...scroll.scroller}
+          inert={adding}
+          initial={false}
+          animate={
+            adding
+              ? { opacity: 0, y: -14, transition: { duration: 0.16 } }
+              : {
+                  opacity: 1,
+                  y: 0,
+                  transition: { ...spring(0.46), delay: 0.06 },
+                }
+          }
+          className="absolute inset-0 overflow-y-auto px-10 pt-6 pb-24"
+        >
+          {word ? (
+            <p role="status" className="mb-3.5 text-[14px] text-ink-2">
+              在庫の中で「{word}」を含む {inventory.items.length}品
+            </p>
+          ) : (
+            <div className="mb-6 w-[380px]">
+              <ViewSwitch
+                value={view}
+                buy={inventory.buy}
+                due={inventory.due}
+                onChange={changeView}
+              />
+            </div>
+          )}
+          <PantryList
+            lead
+            items={inventory.items}
+            counts={view === "due" && !word ? undefined : inventory.headCounts}
+          >
+            {(i) => {
+              const marked = multi.includes(i.id);
+              const checked = marked || (buying && !!bought[i.id]);
+              return (
+                <Tile
+                  name={i.name}
+                  icon={i.icon}
+                  state={i.state}
+                  due={i.due}
+                  today={today}
+                  highlight={word}
+                  selected={item?.id === i.id || marked}
+                  bought={buying && !!bought[i.id]}
+                  mark={checked ? "check" : buying ? "ring" : undefined}
+                  toggle={buying}
+                  onMark={canMark ? () => toggleMulti(i.id) : undefined}
+                  onPress={() => {
+                    if (buying) actions.toggleBought(i);
+                    else if (multi.length) toggleMulti(i.id);
+                    else go({ name: "item", id: i.id });
+                  }}
+                />
+              );
+            }}
+          </PantryList>
+          {word && <SearchCandidates word={word} className="w-[360px]" />}
+        </motion.div>
+
+        <AnimatePresence>
+          {add && (
+            <motion.div
+              key="add"
+              layoutScroll
+              {...addScroll.scroller}
+              initial={{ opacity: 0, y: 26 }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                transition: { ...spring(0.46), delay: 0.06 },
+              }}
+              exit={{ opacity: 0, y: 20, transition: { duration: 0.16 } }}
+              className="absolute inset-0 overflow-y-auto px-10 pt-6 pb-24"
+            >
+              <h2 className="mb-4 font-bold text-[20px]">食材を加える</h2>
+              <PantryList
+                lead
+                items={candidates.items}
+                notes={candidates.notes}
+              >
+                {(c) => {
+                  const on = candidates.picked.some((p) => p.key === c.key);
+                  return (
+                    <Tile
+                      name={c.name}
+                      icon={c.icon}
+                      today={today}
+                      highlight={candidateQuery}
+                      selected={on}
+                      mark={on ? "check" : "ring"}
+                      toggle
+                      onPress={() => ui.togglePick(c.key)}
+                    />
+                  );
+                }}
+              </PantryList>
+              {candidates.items.length === 0 && (
+                <p role="status" className="text-[14px] text-ink-2">
+                  「{candidateQuery.trim()}」に合う候補はありません
+                </p>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <Toast className="bottom-7 left-1/2 z-6 w-[440px] -translate-x-1/2" />
+      </main>
+
+      <section
+        aria-label={add ? "選んだ品" : "状態と最近変えた品"}
+        className="flex min-h-0 flex-col border-line border-l"
+      >
+        <div className="relative min-h-0 flex-1 overflow-hidden">
+          <AnimatePresence initial={false}>
+            <motion.div
+              key={panel}
+              layoutScroll
+              className="absolute inset-0 overflow-y-auto p-6"
+              initial={{ opacity: 0, x: 22 }}
+              animate={{
+                opacity: 1,
+                x: 0,
+                transition: { ...SPRING.panel, delay: 0.07 },
+              }}
+              exit={{ opacity: 0, x: -14, transition: { duration: 0.14 } }}
+            >
+              {add ? (
+                <PickedPanel picked={candidates.picked} />
+              ) : multiItems.length ? (
+                <MultiPanel items={multiItems} />
+              ) : item ? (
+                <ItemEditor
+                  pc
+                  item={item}
+                  title={(name) => (
+                    <h2 className="truncate font-bold text-[20px]">{name}</h2>
+                  )}
+                  onSave={(state, due) => {
+                    ui.close();
+                    actions.saveItem(item, state, due);
+                  }}
+                  onRemove={() => {
+                    ui.close();
+                    actions.removeItem(item);
+                  }}
+                />
+              ) : (
+                <RecentPanel />
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+        <div className="shrink-0 border-line border-t px-6 pt-5 pb-6">
+          {add ? (
+            <>
+              <p className="mb-2.5 h-[17px] text-[13px] text-ink-2">
+                {candidates.allAru && "「ある」で一覧に加わります"}
+              </p>
+              <div className="flex gap-2.5">
+                <Button
+                  variant="sub"
+                  className="w-24"
+                  onClick={() => ui.close()}
+                >
+                  やめる
+                </Button>
+                <AddButton
+                  count={candidates.picked.length}
+                  className="flex-1"
+                  onClick={() => {
+                    ui.setQuery("");
+                    ui.close();
+                    setTimeout(actions.addPicked, AFTER_ADD);
+                  }}
+                />
+              </div>
+            </>
+          ) : (
+            <Button
+              variant="sub"
+              className="w-full gap-2.5"
+              onClick={() => {
+                ui.clearMulti();
+                go({ name: "add", query: "" });
+              }}
+            >
+              <PlusIcon />
+              食材を加える
+            </Button>
+          )}
+        </div>
+      </section>
+
+      <Dialogs />
+    </div>
+  );
+}
+
+function Dialogs() {
+  const { ui } = usePantry();
+  const top = useUi((s) => s.layers.at(-1)?.name);
+  const close = () => ui.close();
+  const open = top === "register" || top === "settings" || top === "delete";
+  return (
+    <>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            key="scrim"
+            aria-hidden
+            className="fixed inset-0 z-40 bg-scrim"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: 0.24 } }}
+            exit={{ opacity: 0, transition: { duration: 0.2 } }}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {top === "register" && (
+          <Dialog
+            key="register"
+            title="候補にない食材を登録"
+            onClose={close}
+            className="w-[560px]"
+          >
+            <div className="px-7 pt-0.5 pb-6">
+              <RegisterForm id="register-pc" pc />
+              <div className="mt-6 flex justify-end gap-3">
+                <Button variant="sub" className="w-[120px]" onClick={close}>
+                  やめる
+                </Button>
+                <Button type="submit" form="register-pc" className="w-[200px]">
+                  登録して選ぶ
+                </Button>
+              </div>
+            </div>
+          </Dialog>
+        )}
+        {top === "settings" && (
+          <Dialog
+            key="settings"
+            title="設定"
+            onClose={close}
+            className="w-[480px]"
+          >
+            <div className="px-7 pb-7">
+              <SettingsBody
+                pc
+                onDelete={() => ui.replace({ name: "delete" })}
+              />
+            </div>
+          </Dialog>
+        )}
+        {top === "delete" && (
+          <Dialog
+            key="delete"
+            plain
+            title={DELETE_TITLE}
+            onClose={close}
+            className="w-[440px] p-8 text-center"
+          >
+            <p className="mt-3 text-[15px] text-ink-2 leading-[1.7]">
+              {DELETE_TEXT}
+            </p>
+            <DeleteActions pc onCancel={close} />
+          </Dialog>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
+function SearchBox({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className={cn(fieldBox, "h-10 w-[300px]")}>
+      <SearchIcon className="shrink-0" />
+      <input
+        type="text"
+        autoComplete="off"
+        aria-label={label}
+        placeholder={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={cn(bareInput, "text-[15px]")}
+      />
+      {value && (
+        <button
+          type="button"
+          aria-label="検索をやめる"
+          onClick={() => onChange("")}
+          className="-mr-2.5 flex size-[30px] shrink-0 items-center justify-center rounded-lg hover:bg-[#f0f0f0]"
+        >
+          <CloseIcon />
+        </button>
+      )}
+    </div>
+  );
+}

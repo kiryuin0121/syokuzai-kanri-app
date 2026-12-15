@@ -1,0 +1,45 @@
+import { defineConfig, devices } from "@playwright/test";
+
+/** BASE_URL を渡すと、公開した環境に対して動かす */
+const baseURL = process.env.BASE_URL ?? "http://localhost:3000";
+
+export default defineConfig({
+  testDir: "e2e",
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  fullyParallel: true,
+  workers: 2,
+  reporter: "list",
+  use: {
+    actionTimeout: 10_000,
+    baseURL,
+    // 入っている Chromium を使いたい時は、そのパスを渡す
+    launchOptions: { executablePath: process.env.CHROMIUM_PATH },
+    locale: "ja-JP",
+    timezoneId: "Asia/Tokyo",
+    trace: "retain-on-failure",
+  },
+  projects: [
+    {
+      name: "sp",
+      testMatch: /(sp|auth)\.spec\.ts/,
+      use: { ...devices["Pixel 7"], viewport: { width: 375, height: 812 } },
+    },
+    {
+      name: "pc",
+      testMatch: /(pc|auth)\.spec\.ts/,
+      use: {
+        actionTimeout: 10_000,
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+  ],
+  webServer: process.env.BASE_URL
+    ? undefined
+    : {
+        command: "npm run dev",
+        url: `${baseURL}/login`,
+        reuseExistingServer: true,
+      },
+});

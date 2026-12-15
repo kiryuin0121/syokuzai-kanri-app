@@ -39,3 +39,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+.vercel
+.env*
+
+# prisma
+/src/generated
+
+# playwright
+/test-results
+/playwright-report
+/e2e/.auth
