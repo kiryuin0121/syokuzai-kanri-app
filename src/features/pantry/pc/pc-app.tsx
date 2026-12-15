@@ -142,7 +142,7 @@ export function PcApp() {
           <AnimatePresence initial={false}>
             <motion.nav
               key={add ? "add" : "inventory"}
-              aria-label={add ? "分類" : "分類"}
+              aria-label="分類"
               className="absolute inset-0 overflow-y-auto pb-6"
               initial={{ opacity: 0, x: 14 }}
               animate={{
@@ -412,29 +412,20 @@ export function PcApp() {
         )}
         <div className="shrink-0 border-line border-t px-6 pt-5 pb-6">
           {add ? (
-            <>
-              {/* <p className="mb-2.5 h-4.25 text-13 text-ink-2">
-                {candidates.allAru && "「ある」で一覧に加わります"}
-              </p> */}
-              <div className="flex gap-2.5">
-                <Button
-                  variant="sub"
-                  className="w-24"
-                  onClick={() => ui.close()}
-                >
-                  やめる
-                </Button>
-                <AddButton
-                  count={candidates.picked.length}
-                  className="flex-1"
-                  onClick={() => {
-                    ui.setQuery("");
-                    ui.close();
-                    actions.addPicked(AFTER_ADD);
-                  }}
-                />
-              </div>
-            </>
+            <div className="flex gap-2.5">
+              <Button variant="sub" className="w-24" onClick={() => ui.close()}>
+                やめる
+              </Button>
+              <AddButton
+                count={candidates.picked.length}
+                className="flex-1"
+                onClick={() => {
+                  ui.setQuery("");
+                  ui.close();
+                  actions.addPicked(AFTER_ADD);
+                }}
+              />
+            </div>
           ) : (
             <Button
               // 右の欄で操作している間は、そちらの「決定」を主にする

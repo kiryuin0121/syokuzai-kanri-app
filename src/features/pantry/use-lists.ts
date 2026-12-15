@@ -53,7 +53,6 @@ export type Candidate = {
   subcategory: string | null;
   candidateId: string | null;
   createdAt: string;
-  draft?: Draft;
 };
 
 const fromCatalog = ({ id, reading: _, ...c }: CatalogItem): Candidate => ({
@@ -70,7 +69,6 @@ const fromDraft = (draft: Draft): Candidate => ({
   subcategory: draft.subcategory,
   candidateId: null,
   createdAt: draft.createdAt,
-  draft,
 });
 
 /** 一覧にまだない候補と、選んだ食材 */
@@ -104,7 +102,5 @@ export function useCandidates(query: string) {
     categories: sortCategories(items.map((i) => i.category)),
     allCategories: sortCategories(all.map((i) => i.category)),
     remaining: countByCategory(all),
-    /** 選んだ食材がすべて「ある」で加わるか */
-    allAru: picked.every((p) => !p.draft || p.draft.state === "aru"),
   };
 }
