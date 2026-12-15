@@ -4,7 +4,7 @@ test("加える・選ぶ・まとめて変える・検索・元に戻す", async
   const button = (name: string | RegExp) => page.getByRole("button", { name });
   await shot(page, "pc-0-empty");
 
-  await button("食材を加える").click();
+  await button("食材を追加").click();
   for (const name of ["にんじん", "キャベツ", "豆腐", "牛乳"]) {
     await page.getByLabel("候補から探す").fill(name);
     await page.getByRole("button", { name, exact: true }).click();
@@ -17,7 +17,7 @@ test("加える・選ぶ・まとめて変える・検索・元に戻す", async
   await register.getByLabel("分類").selectOption({ index: 1 });
   await shot(page, "pc-2-register");
   await register.getByRole("button", { name: "登録して選ぶ" }).click();
-  await button("5品を加える").click();
+  await button("5品を追加").click();
   await expect(button("ビーツ、ある")).toBeVisible();
   await shot(page, "pc-3-list");
 
@@ -59,10 +59,10 @@ test("加える・選ぶ・まとめて変える・検索・元に戻す", async
 
 test("通信できない間の変更は、つながった後に送る", async ({ page }) => {
   const button = (name: string | RegExp) => page.getByRole("button", { name });
-  await button("食材を加える").click();
+  await button("食材を追加").click();
   await page.getByRole("button", { name: "にんじん", exact: true }).click();
   await page.route("**/api/items", (r) => r.abort());
-  await button("1品を加える").click();
+  await button("1品を追加").click();
   await expect(button("にんじん、ある")).toBeVisible();
   await expect(button("同期できません")).toBeVisible({ timeout: 30_000 });
   await shot(page, "pc-8-failed");
@@ -74,7 +74,7 @@ test("通信できない間の変更は、つながった後に送る", async ({
 });
 
 test("Shift を押しながらドラッグして、続けて選ぶ", async ({ page }) => {
-  await page.getByRole("button", { name: "食材を加える" }).click();
+  await page.getByRole("button", { name: "食材を追加" }).click();
   await page.waitForTimeout(800);
   const tiles = page.locator("main [data-key]");
   const from = await tiles.nth(0).boundingBox();
@@ -86,12 +86,12 @@ test("Shift を押しながらドラッグして、続けて選ぶ", async ({ pa
   await page.mouse.move(to.x + 50, to.y + 60, { steps: 8 });
   await page.mouse.up();
   await page.keyboard.up("Shift");
-  await expect(page.getByRole("button", { name: "4品を加える" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "4品を追加" })).toBeVisible();
 });
 
 test("設定から QR コードを開き、閉じると設定に戻る", async ({ page }) => {
   await page.getByRole("button", { name: "設定" }).click();
-  await page.getByRole("button", { name: "QRコードを表示" }).click();
+  await page.getByRole("button", { name: "QR コードを表示" }).click();
   const dialog = page.getByRole("dialog", { name: "スマホで開く" });
   await expect(dialog.locator("svg title")).toBeAttached();
   await shot(page, "pc-9-qr");
@@ -100,7 +100,7 @@ test("設定から QR コードを開き、閉じると設定に戻る", async (
 });
 
 test("小分類の「＋」から、その分類で登録する", async ({ page }) => {
-  await page.getByRole("button", { name: "食材を加える" }).click();
+  await page.getByRole("button", { name: "食材を追加" }).click();
   await page.getByRole("button", { name: "葉ものに食材を登録" }).click();
   const register = page.getByRole("dialog", { name: "候補にない食材を登録" });
   await expect(register.getByLabel("分類")).toHaveValue("野菜\n葉もの");
@@ -109,33 +109,33 @@ test("小分類の「＋」から、その分類で登録する", async ({ page 
   await register.getByRole("button", { name: "登録して選ぶ" }).click();
   await expect(register).toBeHidden();
   await shot(page, "pc-11-registered");
-  await page.getByRole("button", { name: "1品を加える" }).click();
+  await page.getByRole("button", { name: "1品を追加" }).click();
   await expect(
     page.getByRole("button", { name: "つるむらさき、ある" }),
   ).toBeVisible();
 
-  // 状態の欄を開いたまま候補を開いても、前に選んだ品は残らない
+  // 状態の欄を開いたまま候補を開いても、前に選んだ食材は残らない
   await page.getByRole("button", { name: "つるむらさき、ある" }).click();
-  await page.getByRole("button", { name: "食材を加える" }).click();
+  await page.getByRole("button", { name: "食材を追加", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "加える", exact: true }),
+    page.getByRole("button", { name: "追加", exact: true }),
   ).toBeDisabled();
 });
 
 test("一覧の小分類の「＋」から、その分類の候補を開く", async ({ page }) => {
-  await page.getByRole("button", { name: "食材を加える" }).click();
+  await page.getByRole("button", { name: "食材を追加" }).click();
   for (const name of ["鶏もも", "牛乳"]) {
     await page.getByLabel("候補から探す").fill(name);
     await page.getByRole("button", { name, exact: true }).click();
   }
-  await page.getByRole("button", { name: "2品を加える" }).click();
+  await page.getByRole("button", { name: "2品を追加" }).click();
   await page.getByRole("button", { name: "鶏の食材を追加" }).click();
   await expect(
     page.getByRole("button", { name: "鶏むね", exact: true }),
   ).toBeInViewport();
   await shot(page, "pc-plus");
   await page.getByRole("button", { name: "鶏むね", exact: true }).click();
-  await page.getByRole("button", { name: "1品を加える" }).click();
+  await page.getByRole("button", { name: "1品を追加" }).click();
   await expect(
     page.getByRole("button", { name: "鶏むね、ある" }),
   ).toBeVisible();

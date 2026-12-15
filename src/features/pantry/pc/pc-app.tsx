@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { AppQr } from "@/components/ui/app-qr";
-import { Button } from "@/components/ui/button";
+import { Button, TextButton } from "@/components/ui/button";
 import { bareInput, fieldBox } from "@/components/ui/field";
 import {
   CloseIcon,
@@ -142,7 +142,7 @@ export function PcApp() {
           <AnimatePresence initial={false}>
             <motion.nav
               key={add ? "add" : "inventory"}
-              aria-label={add ? "候補の分類" : "分類"}
+              aria-label={add ? "分類" : "分類"}
               className="absolute inset-0 overflow-y-auto pb-6"
               initial={{ opacity: 0, x: 14 }}
               animate={{
@@ -155,7 +155,7 @@ export function PcApp() {
               {add ? (
                 <CategoryRows
                   id="add"
-                  heads={["候補の分類", "加えられる品"]}
+                  heads={["分類", "候補"]}
                   rows={candidates.allCategories.map((c) => ({
                     category: c,
                     count: candidates.remaining.get(c) ?? 0,
@@ -319,7 +319,7 @@ export function PcApp() {
               exit={{ opacity: 0, y: 20, transition: { duration: 0.16 } }}
               className="absolute inset-0 overflow-y-auto px-10 pt-6 pb-24"
             >
-              <h2 className="mb-4 font-bold text-20">食材を加える</h2>
+              <h2 className="mb-4 font-bold text-20">食材を追加</h2>
               <PantryList
                 lead
                 items={candidates.items}
@@ -362,7 +362,7 @@ export function PcApp() {
       </main>
 
       <section
-        aria-label={add ? "選んだ品" : "状態を変える"}
+        aria-label={add ? "選んだ食材" : "状態を変える"}
         className="flex min-h-0 flex-col border-line border-l"
       >
         <div className="relative min-h-0 flex-1 overflow-hidden">
@@ -403,12 +403,19 @@ export function PcApp() {
             </motion.div>
           </AnimatePresence>
         </div>
+        {add && (
+          <div className="shrink-0 px-6 pt-3 pb-5">
+            <TextButton onClick={() => ui.open({ name: "register" })}>
+              候補にない食材を登録
+            </TextButton>
+          </div>
+        )}
         <div className="shrink-0 border-line border-t px-6 pt-5 pb-6">
           {add ? (
             <>
-              <p className="mb-2.5 h-4.25 text-13 text-ink-2">
+              {/* <p className="mb-2.5 h-4.25 text-13 text-ink-2">
                 {candidates.allAru && "「ある」で一覧に加わります"}
-              </p>
+              </p> */}
               <div className="flex gap-2.5">
                 <Button
                   variant="sub"
@@ -436,7 +443,7 @@ export function PcApp() {
               onClick={() => openAdd()}
             >
               <PlusIcon />
-              食材を加える
+              食材を追加
             </Button>
           )}
         </div>
@@ -507,6 +514,7 @@ function Dialogs() {
           <Dialog
             key="qr"
             title="スマホで開く"
+            hideTitle
             onClose={close}
             className="w-100"
           >

@@ -96,7 +96,7 @@ src/
 | メソッドとパス | 内容 |
 |---|---|
 | `GET /api/items` | 在庫と、最近の変更を読む |
-| `POST /api/items` | 品を加える |
+| `POST /api/items` | 品を追加 |
 | `PATCH /api/items` | 状態と期限を変える |
 | `DELETE /api/items` | 一覧から外す |
 | `DELETE /api/changes` | 変更を取り消す |

@@ -68,7 +68,7 @@ export function SpApp() {
           <Screen
             key={`add-${add.id}`}
             from="cover"
-            label="食材を加える"
+            label="食材を追加"
             behind={register ? "push" : null}
           >
             <AddScreen query={add.query} place={add.place} />
@@ -256,7 +256,7 @@ function Home({ selected }: { selected?: string }) {
           </AnimatePresence>
           <motion.button
             type="button"
-            aria-label="食材を加える"
+            aria-label="食材を追加"
             onClick={() => ui.open({ name: "add", query: "" })}
             whileTap={{ scale: 0.93 }}
             transition={SPRING.press}
@@ -327,7 +327,7 @@ function Search() {
           onClick={() => ui.close()}
           className="-my-0.5 -mr-2 tap-h-11 shrink-0 px-2 text-15"
         >
-          キャンセル
+          やめる
         </motion.button>
       </div>
       {word && (
@@ -383,7 +383,7 @@ function AddScreen({
   return (
     <div className="flex h-full flex-col">
       <ScreenHeader
-        title="食材を加える"
+        title="食材を追加"
         back="閉じる"
         close
         onBack={() => ui.close()}

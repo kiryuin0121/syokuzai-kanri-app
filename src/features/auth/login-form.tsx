@@ -168,11 +168,11 @@ export function LoginForm() {
             <FieldError>{errors.root?.message}</FieldError>
           </form>
         </motion.div>
-        <div className="fixed right-8 bottom-8 hidden items-center gap-4 pc:flex">
-          <p className="text-13 text-ink-2">スマホで開く</p>
+        <div className="fixed right-8 bottom-8 hidden flex-col items-center gap-2 pc:flex">
           <div className="rounded-tile border border-line bg-white p-3">
             <AppQr className="size-24" />
           </div>
+          <p className="text-13 text-ink-2">スマホで開く</p>
         </div>
       </main>
     </MotionConfig>

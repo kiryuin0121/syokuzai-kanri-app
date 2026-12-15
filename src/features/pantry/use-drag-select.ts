@@ -120,7 +120,7 @@ export function useDragSelect(
       }
     };
     const onTouchEnd = (e: TouchEvent) => {
-      // 長押しで選んだ品が、離した時の「押した」で元に戻らないようにする
+      // 長押しで選んだ食材が、離した時の「押した」で元に戻らないようにする
       if (active && e.cancelable) e.preventDefault();
       end();
     };

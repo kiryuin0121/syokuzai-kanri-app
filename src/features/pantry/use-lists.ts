@@ -73,7 +73,7 @@ const fromDraft = (draft: Draft): Candidate => ({
   draft,
 });
 
-/** 一覧にまだない候補と、選んだ品 */
+/** 一覧にまだない候補と、選んだ食材 */
 export function useCandidates(query: string) {
   const { snapshot } = usePantry();
   // 画面が閉じていく間は、加えた品が候補から抜ける動きを見せない
@@ -93,7 +93,7 @@ export function useCandidates(query: string) {
   const notes = new Map(
     [...countByCategory(stock.filter((i) => i.candidateId))].map(([c, n]) => [
       c,
-      `一覧にある ${n}品は省いています`,
+      `追加済みの${n}品は候補から除外されています`,
     ]),
   );
   return {
@@ -104,7 +104,7 @@ export function useCandidates(query: string) {
     categories: sortCategories(items.map((i) => i.category)),
     allCategories: sortCategories(all.map((i) => i.category)),
     remaining: countByCategory(all),
-    /** 選んだ品がすべて「ある」で加わるか */
+    /** 選んだ食材がすべて「ある」で加わるか */
     allAru: picked.every((p) => !p.draft || p.draft.state === "aru"),
   };
 }

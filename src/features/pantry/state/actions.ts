@@ -129,7 +129,7 @@ export function createActions(outbox: Outbox, ui: Ui, client: QueryClient) {
       });
       ui.showToast(`${item.name}を一覧から外しました`, changeIds);
     },
-    /** 候補の画面で選んだ品を、delay ミリ秒後に一覧へ加える。選んだ品は、呼んだ時に決まる */
+    /** 候補の画面で選んだ食材を、delay ミリ秒後に一覧へ加える。選んだ食材は、呼んだ時に決まる */
     addPicked(delay: number) {
       const { picks, drafts } = ui.store.getState();
       setTimeout(() => add(picks, drafts), delay);

@@ -27,7 +27,7 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
-/** 候補にない食材の登録。登録した品は、選んだ品に入れて候補の画面へ戻る */
+/** 候補にない食材の登録。登録した品は、選んだ食材に入れて候補の画面へ戻る */
 export function RegisterForm({
   id,
   place: initialPlace = "",

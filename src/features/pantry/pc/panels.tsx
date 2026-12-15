@@ -4,7 +4,7 @@ import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { type ReactNode, useState } from "react";
 import { Button, TextButton } from "@/components/ui/button";
 import { CloseIcon } from "@/components/ui/icons";
-import { Roll } from "@/components/ui/roll";
+import { inParens, Roll } from "@/components/ui/roll";
 import { EXIT, SPRING } from "@/lib/springs";
 import { FoodImage } from "../components/food-image";
 import { StateOptions } from "../components/state-options";
@@ -12,7 +12,7 @@ import type { Item, ItemState } from "../schema";
 import { usePantry } from "../state/provider";
 import type { Candidate } from "../use-lists";
 
-/** 右の欄の行（選んだ品・選択中の品） */
+/** 右の欄の行（選んだ食材・選択中の品） */
 function MiniRows<
   T extends { key: string; name: string; icon: string | null },
 >({ rows, children }: { rows: T[]; children?: (row: T) => ReactNode }) {
@@ -79,9 +79,10 @@ export function PickedPanel({ picked }: { picked: Candidate[] }) {
   return (
     <LayoutGroup>
       <h2 className="font-bold text-17" aria-live="polite">
-        選んだ品
+        選んだ食材
         <Roll
           value={picked.length}
+          format={inParens}
           className="ml-2 font-normal text-14 text-ink-2"
         />
       </h2>
@@ -102,14 +103,6 @@ export function PickedPanel({ picked }: { picked: Candidate[] }) {
           )}
         </MiniRows>
       </div>
-      <motion.div layout="position" transition={SPRING.move}>
-        <TextButton
-          className="mt-4.5"
-          onClick={() => ui.open({ name: "register" })}
-        >
-          候補にない食材を登録
-        </TextButton>
-      </motion.div>
     </LayoutGroup>
   );
 }

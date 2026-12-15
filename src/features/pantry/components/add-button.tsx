@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Roll } from "@/components/ui/roll";
 
-/** 「n品を加える」。1品も選んでいない間は押せない */
+/** 「n品を追加」。1品も選んでいない間は押せない */
 export function AddButton({
   count,
   className,
@@ -14,17 +14,17 @@ export function AddButton({
   return (
     <Button
       disabled={count === 0}
-      aria-label={count ? `${count}品を加える` : undefined}
+      aria-label={count ? `${count}品を追加` : undefined}
       className={className}
       onClick={onClick}
     >
       {count ? (
         <>
           <Roll value={count} />
-          品を加える
+          品を追加
         </>
       ) : (
-        "加える"
+        "追加"
       )}
     </Button>
   );

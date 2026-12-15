@@ -11,12 +11,15 @@ import { SPRING } from "@/lib/springs";
 /** PC のダイアログ。AnimatePresence の中に置く */
 export function Dialog({
   title,
+  hideTitle,
   plain,
   onClose,
   className,
   children,
 }: {
   title: string;
+  /** 題を画面に出さず、読み上げだけに使う */
+  hideTitle?: boolean;
   /** 確認のダイアログ。題を中央に置き、閉じるボタンを出さない */
   plain?: boolean;
   onClose: () => void;
@@ -52,10 +55,16 @@ export function Dialog({
                 </Radix.Title>
               ) : (
                 <div className="flex items-center justify-between px-7 pt-5.5">
-                  <Radix.Title className="font-bold text-20">
+                  <Radix.Title
+                    className={hideTitle ? "sr-only" : "font-bold text-20"}
+                  >
                     {title}
                   </Radix.Title>
-                  <IconButton aria-label="閉じる" onClick={onClose}>
+                  <IconButton
+                    aria-label="閉じる"
+                    onClick={onClose}
+                    className="ml-auto"
+                  >
                     <CloseIcon />
                   </IconButton>
                 </div>

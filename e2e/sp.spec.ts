@@ -5,8 +5,8 @@ test("食材を加え、状態を変え、買って、元に戻す", async ({ pa
   await shot(page, "sp-0-empty");
 
   // 加える
-  await tile("食材を加える").click();
-  const add = page.getByRole("dialog", { name: "食材を加える" });
+  await tile("食材を追加").click();
+  const add = page.getByRole("dialog", { name: "食材を追加" });
   for (const name of ["にんじん", "キャベツ", "豆腐"]) {
     await add.getByLabel("候補から探す").fill(name);
     await add.getByRole("button", { name, exact: true }).click();
@@ -25,7 +25,7 @@ test("食材を加え、状態を変え、買って、元に戻す", async ({ pa
   await shot(page, "sp-2-register");
   await register.getByRole("button", { name: "登録して選ぶ" }).click();
   await expect(register).toBeHidden();
-  await add.getByRole("button", { name: "4品を加える" }).click();
+  await add.getByRole("button", { name: "4品を追加" }).click();
   await expect(add).toBeHidden();
   await expect(tile("ビーツ、少ない")).toBeVisible();
   await expect(tile("買うもの(1)")).toBeVisible();
@@ -74,17 +74,17 @@ test("食材を加え、状態を変え、買って、元に戻す", async ({ pa
 });
 
 test("検索し、ブラウザの「戻る」で1つずつ閉じる", async ({ page }) => {
-  await page.getByRole("button", { name: "食材を加える" }).click();
+  await page.getByRole("button", { name: "食材を追加" }).click();
   await page.getByLabel("候補から探す").fill("とまと");
   await page.getByRole("button", { name: "トマト", exact: true }).click();
-  await page.getByRole("button", { name: "1品を加える" }).click();
+  await page.getByRole("button", { name: "1品を追加" }).click();
   await page.getByRole("button", { name: "在庫を探す" }).click();
   const search = page.getByRole("dialog", { name: "在庫を探す" });
   await search.getByLabel("在庫を探す").fill("トマ");
   await expect(search.getByText("を含む 1品")).toBeVisible();
   await shot(page, "sp-7-search");
   await search.getByRole("button", { name: /候補から/ }).click();
-  const add = page.getByRole("dialog", { name: "食材を加える" });
+  const add = page.getByRole("dialog", { name: "食材を追加" });
   await expect(add.getByLabel("候補から探す")).toHaveValue("トマ");
   await page.goBack();
   await expect(add).toBeHidden();
@@ -94,8 +94,8 @@ test("検索し、ブラウザの「戻る」で1つずつ閉じる", async ({ p
 });
 
 test("スワイプで分類を移り、長押ししてなぞって選ぶ", async ({ page }) => {
-  await page.getByRole("button", { name: "食材を加える" }).click();
-  const add = page.getByRole("dialog", { name: "食材を加える" });
+  await page.getByRole("button", { name: "食材を追加" }).click();
+  const add = page.getByRole("dialog", { name: "食材を追加" });
   const tabs = add.getByRole("navigation", { name: "分類" });
   const current = tabs.locator("[aria-current]");
   const second = await tabs.getByRole("button").nth(1).innerText();
@@ -138,7 +138,7 @@ test("スワイプで分類を移り、長押ししてなぞって選ぶ", async
   await expect(register).toBeHidden();
 
   await drag(await center(0), await center(3), 500);
-  await expect(add.getByRole("button", { name: "4品を加える" })).toBeVisible();
+  await expect(add.getByRole("button", { name: "4品を追加" })).toBeVisible();
 });
 
 test("一覧を下へ引っ張ると同期し、続けて引いても通信しない", async ({
@@ -180,19 +180,19 @@ test("一覧を下へ引っ張ると同期し、続けて引いても通信し�
 });
 
 test("一覧の小分類の「＋」から、その分類の候補を開く", async ({ page }) => {
-  await page.getByRole("button", { name: "食材を加える" }).click();
+  await page.getByRole("button", { name: "食材を追加" }).click();
   for (const name of ["鶏もも", "牛乳"]) {
     await page.getByLabel("候補から探す").fill(name);
     await page.getByRole("button", { name, exact: true }).click();
   }
-  await page.getByRole("button", { name: "2品を加える" }).click();
+  await page.getByRole("button", { name: "2品を追加" }).click();
   await page.getByRole("button", { name: "鶏の食材を追加" }).click();
   await expect(
     page.getByRole("button", { name: "鶏むね", exact: true }),
   ).toBeInViewport();
   await shot(page, "sp-plus");
   await page.getByRole("button", { name: "鶏むね", exact: true }).click();
-  await page.getByRole("button", { name: "1品を加える" }).click();
+  await page.getByRole("button", { name: "1品を追加" }).click();
   await expect(
     page.getByRole("button", { name: "鶏むね、ある" }),
   ).toBeVisible();

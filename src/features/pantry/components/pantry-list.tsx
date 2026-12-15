@@ -67,7 +67,7 @@ export function PantryList<T extends Entry>({
                     />
                   )}
                   {note && (
-                    <span className="font-normal text-13 text-ink-2">
+                    <span className="ml-auto font-normal text-13 text-ink-2">
                       {note}
                     </span>
                   )}

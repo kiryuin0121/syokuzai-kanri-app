@@ -78,7 +78,7 @@ export function SettingsBody({
             onClick={onQr}
             className={cn(row, "transition-colors hover:bg-side")}
           >
-            QRコードを表示
+            QR コードを表示
             <NextIcon className="text-ink-2" />
           </button>
         </>

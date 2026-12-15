@@ -31,7 +31,7 @@ export type UiState = {
   /** PC の複数選択 */
   multi: string[];
   layers: Layer[];
-  /** 候補の画面で選んだ品（候補の id か、登録した品の id） */
+  /** 候補の画面で選んだ食材（候補の id か、登録した品の id） */
   picks: string[];
   drafts: Draft[];
   toast: Toast | null;
@@ -63,7 +63,7 @@ export function createUi() {
     );
   };
 
-  /** 候補の画面は、前に選んだ品を消し、閉じていく途中の画面も使い回さずに開く */
+  /** 候補の画面は、前に選んだ食材を消し、閉じていく途中の画面も使い回さずに開く */
   const prepare = (layer: Layer): Layer => {
     if (layer.name !== "add") return layer;
     set({ picks: [], drafts: [] });
