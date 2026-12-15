@@ -70,9 +70,9 @@ export function LoginForm() {
             done ? { scale: 1.04, opacity: 0 } : { scale: 1, opacity: 1 }
           }
           transition={spring(0.5)}
-          className="w-full max-w-[440px] px-4 pt-[calc(44px+env(safe-area-inset-top))] pb-10 pc:mt-[min(150px,14vh)] pc:rounded-dialog pc:border pc:border-line pc:bg-white pc:p-10"
+          className="w-full max-w-110 px-4 pt-[calc(44px+env(safe-area-inset-top))] pb-10 pc:mt-[min(150px,14vh)] pc:rounded-dialog pc:border pc:border-line pc:bg-white pc:p-10"
         >
-          <h1 className="font-bold text-[26px]">{APP_NAME}</h1>
+          <h1 className="font-bold text-26">{APP_NAME}</h1>
           <div
             role="tablist"
             aria-label="ログインと新規登録"
@@ -141,7 +141,7 @@ export function LoginForm() {
                 type="button"
                 aria-label={visible ? "文字を隠す" : "文字を表示"}
                 onClick={() => setVisible((v) => !v)}
-                className="-mr-3.5 h-full shrink-0 px-3.5 text-[14px] text-ink-2"
+                className="-mr-3.5 h-full shrink-0 px-3.5 text-14 text-ink-2"
               >
                 {visible ? "隠す" : "表示"}
               </button>

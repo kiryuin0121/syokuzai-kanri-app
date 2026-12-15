@@ -18,7 +18,7 @@ export function SearchCandidates({
       type="button"
       onClick={() => ui.open({ name: "add", query: word })}
       className={cn(
-        "mt-1 flex min-h-[50px] w-full items-center justify-between gap-4 border-line border-y text-left font-bold transition-colors hover:bg-side",
+        "mt-1 flex min-h-12.5 w-full items-center justify-between gap-4 border-line border-y text-left font-bold transition-colors hover:bg-side",
         className,
       )}
     >

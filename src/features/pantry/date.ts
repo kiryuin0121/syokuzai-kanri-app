@@ -34,15 +34,6 @@ export function dueLabel(due: string, today: string) {
   return n <= DUE_SOON_DAYS ? `あと${n}日` : shortDate(due);
 }
 
-/** 最近変えた品の時刻。直後は「今」、当日は時刻、それより前は「昨日」か日付 */
-export function whenLabel(at: string, now: number) {
-  if (now - Date.parse(at) < 60_000) return "今";
-  const day = toDay(at);
-  const diff = daysBetween(day, toDay(now));
-  if (diff <= 0) return hm.format(new Date(at));
-  return diff === 1 ? "昨日" : shortDate(day);
-}
-
 export function syncedLabel(at: number, now: number) {
   const day = toDay(at);
   const head = day === toDay(now) ? "今日" : shortDate(day);

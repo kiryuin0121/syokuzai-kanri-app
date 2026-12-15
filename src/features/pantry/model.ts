@@ -1,7 +1,6 @@
 import { CATALOG, CATEGORIES, compareItems } from "./catalog";
-import { isDueSoon, shortDate } from "./date";
+import { isDueSoon } from "./date";
 import type { Change, Item, Op, Snapshot } from "./schema";
-import { STATE_LABEL } from "./schema";
 
 export const RECENT_LIMIT = 30;
 
@@ -141,16 +140,6 @@ export function similarCandidate(name: string, taken: Set<string | null>) {
   const hit = (test: (s: string) => boolean) =>
     free.find((c) => test(normalize(c.name)) || test(c.reading));
   return hit((s) => s === q) ?? hit((s) => s.startsWith(q)) ?? null;
-}
-
-export function changeText({ before, after, bought }: Change) {
-  if (!before) return "一覧に加えた";
-  if (!after) return "一覧から外した";
-  if (before.state !== after.state) {
-    const text = `${STATE_LABEL[before.state]} → ${STATE_LABEL[after.state]}`;
-    return bought ? `${text}（買った）` : text;
-  }
-  return after.due ? `期限 ${shortDate(after.due)} を入れた` : "期限を消した";
 }
 
 export const isSoon = (today: string) => (i: Pick<Item, "due">) =>

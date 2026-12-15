@@ -25,7 +25,7 @@ export function SyncAlert() {
             await outbox.sync();
             setRetrying(false);
           }}
-          className="relative flex items-center gap-1.5 whitespace-nowrap font-bold text-[13px] after:absolute after:-inset-x-2 after:-inset-y-3.5"
+          className="relative flex items-center gap-1.5 whitespace-nowrap font-bold text-13 after:absolute after:-inset-x-2 after:-inset-y-3.5"
         >
           {retrying ? (
             <>

@@ -36,7 +36,7 @@ export function Sheet({
           }}
         >
           <motion.div
-            className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[92dvh] max-w-[560px] rounded-t-sheet bg-white outline-none after:absolute after:inset-x-0 after:top-full after:h-52 after:bg-white"
+            className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[92dvh] max-w-140 rounded-t-sheet bg-white outline-none after:absolute after:inset-x-0 after:top-full after:h-52 after:bg-white"
             initial={{ y: "100%" }}
             animate={{ y: 0, transition: SPRING.sheet }}
             exit={{ y: "102%", transition: SPRING.sheetOut }}
@@ -56,7 +56,7 @@ export function Sheet({
             >
               <span className="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-sm bg-option" />
             </div>
-            <div className="max-h-[92dvh] overflow-y-auto overscroll-contain px-4 pt-[22px] pb-safe-40">
+            <div className="max-h-[92dvh] overflow-y-auto overscroll-contain px-4 pt-5.5 pb-safe-40">
               {children}
             </div>
           </motion.div>

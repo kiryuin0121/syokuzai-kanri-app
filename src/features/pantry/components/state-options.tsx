@@ -47,20 +47,20 @@ export function StateOptions({
             whileTap={{ scale: 0.95 }}
             transition={SPRING.press}
             className={cn(
-              "relative h-[120px] flex-1 select-none rounded-option bg-white pt-5 text-center outline-[1.5px] -outline-offset-[1.5px] transition-[outline-color,outline-width,outline-offset] duration-200",
+              "relative h-30 flex-1 select-none rounded-option bg-white pt-5 text-center outline-[1.5px] -outline-offset-[1.5px] transition-[outline-color,outline-width,outline-offset] duration-200",
               on
                 ? "outline-[3px] -outline-offset-[3px] outline-ink"
                 : "outline-option hover:outline-control",
             )}
           >
-            <span className="flex h-[52px] items-center justify-center">
+            <span className="flex h-13 items-center justify-center">
               {Array.from({ length: state === "aru" ? 3 : 1 }, (_, n) => (
                 <motion.span
                   // biome-ignore lint/suspicious/noArrayIndexKey: 同じ絵を並べるだけで、並びは変わらない
                   key={n}
                   className={cn(
                     "relative block",
-                    n > 0 && "-ml-[15px]",
+                    n > 0 && "-ml-3.75",
                     icon === null && "rounded-tile ring-2 ring-white",
                   )}
                   style={{ zIndex: 3 - n }}
@@ -74,7 +74,7 @@ export function StateOptions({
                 </motion.span>
               ))}
             </span>
-            <span className="mt-3 block font-bold text-[15px]">
+            <span className="mt-3 block font-bold text-15">
               {STATE_LABEL[state]}
             </span>
             <AnimatePresence initial={false}>
@@ -88,7 +88,7 @@ export function StateOptions({
                     transition: { duration: 0.15 },
                   }}
                   transition={SPRING.pop}
-                  className="absolute top-[5px] left-[5px] z-4"
+                  className="absolute top-1.25 left-1.25 z-4"
                 >
                   <CheckIcon />
                 </motion.span>

@@ -3,8 +3,9 @@ import type { SVGProps } from "react";
 type Props = SVGProps<SVGSVGElement>;
 
 const svg = (width: number, height: number, props: Props) => ({
-  width,
-  height,
+  // 文字と一緒に、画面の大きさに合わせて伸び縮みさせる
+  width: `${width / 16}rem`,
+  height: `${height / 16}rem`,
   viewBox: `0 0 ${width} ${height}`,
   fill: "none",
   "aria-hidden": true as const,

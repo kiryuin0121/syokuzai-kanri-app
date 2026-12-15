@@ -64,7 +64,7 @@ export function ViewSwitch({
       { view: "due", label: "期限", count: due },
     ];
   const cell =
-    "flex h-full flex-1 items-center justify-center gap-[5px] whitespace-nowrap px-3 text-[15px]";
+    "flex h-full flex-1 items-center justify-center gap-1.25 whitespace-nowrap px-3 text-15";
   const content = (c: (typeof cells)[number], inverted: boolean) => (
     <>
       {c.label}
@@ -86,7 +86,7 @@ export function ViewSwitch({
     >
       <div
         ref={box}
-        className="relative h-full overflow-hidden rounded-[8.5px]"
+        className="relative h-full overflow-hidden rounded-[0.53125rem]"
       >
         <div className="flex h-full">
           {cells.map((c, n) => (

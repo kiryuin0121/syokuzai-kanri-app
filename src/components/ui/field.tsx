@@ -3,10 +3,10 @@ import { cn } from "@/lib/cn";
 
 /** 入力欄の枠。入力中は枠を黒くする */
 export const fieldBox =
-  "relative flex h-[46px] items-center gap-2.5 rounded-input border-[1.5px] border-control bg-white px-3.5 text-[16px] transition-colors duration-200 focus-within:border-ink";
+  "relative flex h-11.5 items-center gap-2.5 rounded-input border-[1.5px] border-control bg-white px-3.5 text-16 transition-colors duration-200 focus-within:border-ink";
 
 export const bareInput =
-  "h-full w-full min-w-0 flex-1 appearance-none bg-transparent text-[16px] outline-none";
+  "h-full w-full min-w-0 flex-1 appearance-none bg-transparent text-16 outline-none";
 
 export function Label({
   optional,
@@ -17,12 +17,12 @@ export function Label({
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: htmlFor は使う側で渡す
     <label
-      className={cn("mt-[18px] mb-2 block font-bold text-[14px]", className)}
+      className={cn("mt-4.5 mb-2 block font-bold text-14", className)}
       {...props}
     >
       {children}
       {optional && (
-        <span className="ml-2 font-normal text-[13px] text-ink-2">
+        <span className="ml-2 font-normal text-13 text-ink-2">
           なくてもよい
         </span>
       )}
@@ -39,7 +39,7 @@ export function FieldError({
 }) {
   if (!children) return null;
   return (
-    <p id={id} role="alert" className="mt-1.5 text-[13px] text-red">
+    <p id={id} role="alert" className="mt-1.5 text-13 text-red">
       {children}
     </p>
   );

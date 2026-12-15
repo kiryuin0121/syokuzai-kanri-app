@@ -8,15 +8,11 @@ import { Roll } from "@/components/ui/roll";
 import { EXIT, SPRING } from "@/lib/springs";
 import { FoodImage } from "../components/food-image";
 import { StateOptions } from "../components/state-options";
-import { whenLabel } from "../date";
-import { changeText } from "../model";
 import type { Item, ItemState } from "../schema";
 import { usePantry } from "../state/provider";
 import type { Candidate } from "../use-lists";
 
-const RECENT_SHOWN = 10;
-
-/** 右の欄の行（最近変えた品・選んだ品） */
+/** 右の欄の行（選んだ品・選択中の品） */
 function MiniRows<
   T extends { key: string; name: string; icon: string | null },
 >({ rows, children }: { rows: T[]; children?: (row: T) => ReactNode }) {
@@ -31,7 +27,7 @@ function MiniRows<
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, transition: EXIT }}
             transition={SPRING.move}
-            className="-mt-px flex h-[53px] w-full items-center gap-3 border-line border-y bg-white text-[15px]"
+            className="-mt-px flex h-13.25 w-full items-center gap-3 border-line border-y bg-white text-15"
           >
             <FoodImage icon={row.icon} name={row.name} size={32} />
             {children?.(row) ?? (
@@ -44,45 +40,12 @@ function MiniRows<
   );
 }
 
-export function RecentPanel() {
-  const { snapshot, now } = usePantry();
-  const rows = snapshot.changes.slice(0, RECENT_SHOWN).flatMap((c) => {
-    const item = c.after ?? c.before;
-    if (!item) return [];
-    return {
-      key: c.id,
-      name: item.name,
-      icon: item.icon,
-      text: changeText(c),
-      when: whenLabel(c.createdAt, now),
-    };
-  });
-  return (
-    <>
-      <h2 className="mb-2.5 font-bold text-[13px] text-ink-2">最近変えた品</h2>
-      <MiniRows rows={rows}>
-        {(row) => (
-          <>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate">{row.name}</span>
-              <span className="block truncate text-[13px] text-ink-2">
-                {row.text}
-              </span>
-            </span>
-            <span className="shrink-0 text-[13px] text-ink-2">{row.when}</span>
-          </>
-        )}
-      </MiniRows>
-    </>
-  );
-}
-
 export function MultiPanel({ items }: { items: Item[] }) {
   const { ui, actions } = usePantry();
   const [state, setState] = useState<ItemState | null>(null);
   return (
     <LayoutGroup>
-      <h2 className="font-bold text-[17px]" aria-live="polite">
+      <h2 className="font-bold text-17" aria-live="polite">
         <Roll value={items.length} />
         品を選択中
       </h2>
@@ -90,7 +53,7 @@ export function MultiPanel({ items }: { items: Item[] }) {
         <MiniRows rows={items.map((i) => ({ ...i, key: i.id }))} />
       </div>
       <motion.div layout="position" transition={SPRING.move}>
-        <p className="mt-[22px] mb-2 font-bold text-[14px]">まとめて変える</p>
+        <p className="mt-5.5 mb-2 font-bold text-14">まとめて変える</p>
         <StateOptions
           label="まとめて変える"
           value={state}
@@ -115,11 +78,11 @@ export function PickedPanel({ picked }: { picked: Candidate[] }) {
   const { ui } = usePantry();
   return (
     <LayoutGroup>
-      <h2 className="font-bold text-[17px]" aria-live="polite">
+      <h2 className="font-bold text-17" aria-live="polite">
         選んだ品
         <Roll
           value={picked.length}
-          className="ml-2 font-normal text-[14px] text-ink-2"
+          className="ml-2 font-normal text-14 text-ink-2"
         />
       </h2>
       <div className="mt-3">
@@ -141,7 +104,7 @@ export function PickedPanel({ picked }: { picked: Candidate[] }) {
       </div>
       <motion.div layout="position" transition={SPRING.move}>
         <TextButton
-          className="mt-[18px]"
+          className="mt-4.5"
           onClick={() => ui.open({ name: "register" })}
         >
           候補にない食材を登録

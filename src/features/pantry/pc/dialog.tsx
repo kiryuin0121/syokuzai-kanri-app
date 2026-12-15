@@ -47,12 +47,12 @@ export function Dialog({
               )}
             >
               {plain ? (
-                <Radix.Title className="font-bold text-[20px] leading-[1.4]">
+                <Radix.Title className="font-bold text-20 leading-[1.4]">
                   {title}
                 </Radix.Title>
               ) : (
-                <div className="flex items-center justify-between px-7 pt-[22px]">
-                  <Radix.Title className="font-bold text-[20px]">
+                <div className="flex items-center justify-between px-7 pt-5.5">
+                  <Radix.Title className="font-bold text-20">
                     {title}
                   </Radix.Title>
                   <IconButton aria-label="閉じる" onClick={onClose}>

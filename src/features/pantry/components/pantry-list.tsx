@@ -52,17 +52,17 @@ export function PantryList<T extends Entry>({
                     : "border-transparent pt-px",
                 )}
               >
-                <h2 className="flex flex-wrap items-baseline gap-2.5 font-bold text-[17px]">
+                <h2 className="flex flex-wrap items-baseline gap-2.5 font-bold text-17">
                   {section.category}
                   {count > 0 && (
                     <Roll
                       value={count}
                       format={inParens}
-                      className="-ml-1 text-[15px] text-red"
+                      className="-ml-1 text-15 text-red"
                     />
                   )}
                   {note && (
-                    <span className="font-normal text-[13px] text-ink-2">
+                    <span className="font-normal text-13 text-ink-2">
                       {note}
                     </span>
                   )}
@@ -79,17 +79,18 @@ export function PantryList<T extends Entry>({
                       className="relative w-full"
                     >
                       {group.subcategory ? (
-                        <h3 className="mt-2.5 mb-1.5 text-[12px] text-ink-2">
+                        <h3 className="mt-2.5 mb-1.5 text-12 text-ink-2">
                           {group.subcategory}
                         </h3>
                       ) : (
                         <div className="h-2.5" />
                       )}
-                      <ul className="relative grid grid-cols-4 gap-2 min-[520px]:grid-cols-[repeat(auto-fill,minmax(84px,1fr))] pc:grid-cols-[repeat(auto-fill,100px)] pc:gap-2.5">
+                      <ul className="relative grid grid-cols-4 gap-2 min-[520px]:grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] pc:grid-cols-[repeat(auto-fill,6.25rem)] pc:gap-2.5">
                         <AnimatePresence initial={false} mode="popLayout">
                           {group.items.map((item) => (
                             <motion.li
                               key={item.key}
+                              data-key={item.key}
                               layout="position"
                               initial={{ opacity: 0, scale: 0.7 }}
                               animate={{ opacity: 1, scale: 1 }}

@@ -1,3 +1,5 @@
+import { useIsPresent } from "motion/react";
+import { useState } from "react";
 import { CATALOG, type CatalogItem, compareItems } from "./catalog";
 import {
   countByCategory,
@@ -74,9 +76,13 @@ const fromDraft = (draft: Draft): Candidate => ({
 /** 一覧にまだない候補と、選んだ品 */
 export function useCandidates(query: string) {
   const { snapshot } = usePantry();
+  // 画面が閉じていく間は、加えた品が候補から抜ける動きを見せない
+  const present = useIsPresent();
+  const [stock, setStock] = useState(snapshot.items);
+  if (present && stock !== snapshot.items) setStock(snapshot.items);
   const picks = useUi((s) => s.picks);
   const drafts = useUi((s) => s.drafts);
-  const taken = new Set(snapshot.items.map((i) => i.candidateId));
+  const taken = new Set(stock.map((i) => i.candidateId));
   const all = [
     ...CATALOG.filter((c) => !taken.has(c.id)).map(fromCatalog),
     ...drafts.map(fromDraft),
@@ -85,9 +91,10 @@ export function useCandidates(query: string) {
   const byKey = new Map(all.map((c) => [c.key, c]));
   const picked = picks.flatMap((p) => byKey.get(p) ?? []);
   const notes = new Map(
-    [...countByCategory(snapshot.items.filter((i) => i.candidateId))].map(
-      ([c, n]) => [c, `一覧にある ${n}品は省いています`],
-    ),
+    [...countByCategory(stock.filter((i) => i.candidateId))].map(([c, n]) => [
+      c,
+      `一覧にある ${n}品は省いています`,
+    ]),
   );
   return {
     items,

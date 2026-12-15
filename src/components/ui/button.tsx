@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 import { SPRING } from "@/lib/springs";
 
 const button = cva(
-  "flex h-12 select-none items-center justify-center whitespace-nowrap rounded-button font-bold text-[16px] transition-[background-color,opacity] duration-150",
+  "flex h-12 select-none items-center justify-center whitespace-nowrap rounded-button font-bold text-16 transition-[background-color,opacity] duration-150",
   {
     variants: {
       variant: {
@@ -57,7 +57,7 @@ export function TextButton({ className, ...props }: HTMLMotionProps<"button">) {
       whileTap={{ scale: 0.95 }}
       transition={SPRING.press}
       className={cn(
-        "relative select-none text-[15px] underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:decoration-2",
+        "relative select-none text-15 underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:decoration-2",
         className,
       )}
       {...props}

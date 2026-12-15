@@ -8,9 +8,9 @@ import { cn } from "@/lib/cn";
 import { syncedLabel } from "../date";
 import { usePantry } from "../state/provider";
 
-const heading = "mt-6 mb-1.5 text-[13px] text-ink-2";
+const heading = "mt-6 mb-1.5 text-13 text-ink-2";
 const row =
-  "flex min-h-[50px] w-full items-center justify-between gap-4 border-line border-y text-left";
+  "flex min-h-12.5 w-full items-center justify-between gap-4 border-line border-y text-left";
 
 /** ログイン画面へ戻る。ページごと読み込み直し、在庫を端末のメモリに残さない */
 function useLeave() {
@@ -40,9 +40,7 @@ export function SettingsBody({
       <h3 className={heading}>アカウント</h3>
       <div className={row}>
         <span className="shrink-0">メールアドレス</span>
-        <span
-          className={cn("min-w-0 truncate text-ink-2", pc && "text-[15px]")}
-        >
+        <span className={cn("min-w-0 truncate text-ink-2", pc && "text-15")}>
           {email}
         </span>
       </div>
@@ -58,7 +56,7 @@ export function SettingsBody({
         className={cn(row, "transition-colors hover:bg-side")}
       >
         今すぐ同期
-        <span role="status" className="text-[14px] text-ink-2">
+        <span role="status" className="text-14 text-ink-2">
           {syncing ? (
             <Spinner label="同期中" />
           ) : failed ? (
@@ -88,7 +86,7 @@ export function SettingsBody({
       <FieldError>{error}</FieldError>
       <div className={cn("text-center", pc ? "mt-7" : "mt-9")}>
         <TextButton
-          className="font-bold text-[16px] text-red no-underline"
+          className="font-bold text-16 text-red no-underline"
           onClick={onDelete}
         >
           アカウントを削除
@@ -115,7 +113,7 @@ export function DeleteActions({
         className={
           pc
             ? "mt-7 flex flex-row-reverse gap-3"
-            : "mt-[22px] flex flex-col gap-2.5"
+            : "mt-5.5 flex flex-col gap-2.5"
         }
       >
         <Button

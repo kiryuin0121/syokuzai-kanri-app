@@ -72,3 +72,22 @@ test("通信できない間の変更は、つながった後に送る", async ({
   await page.reload();
   await expect(button("にんじん、ある")).toBeVisible();
 });
+
+test("Shift を押しながらドラッグして、続けて選ぶ", async ({ page }) => {
+  await expect(
+    page.locator("svg title", { hasText: "スマホで開く" }),
+  ).toBeAttached();
+  await page.getByRole("button", { name: "食材を加える" }).click();
+  await page.waitForTimeout(800);
+  const tiles = page.locator("main [data-key]");
+  const from = await tiles.nth(0).boundingBox();
+  const to = await tiles.nth(3).boundingBox();
+  if (!from || !to) throw new Error("品が見つかりません");
+  await page.keyboard.down("Shift");
+  await page.mouse.move(from.x + 50, from.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 50, to.y + 60, { steps: 8 });
+  await page.mouse.up();
+  await page.keyboard.up("Shift");
+  await expect(page.getByRole("button", { name: "4品を加える" })).toBeVisible();
+});

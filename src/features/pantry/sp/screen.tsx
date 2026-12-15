@@ -27,6 +27,8 @@ export function Backdrop({
   const pose = behind ?? "front";
   return (
     <motion.div
+      // 縮む・ずれる間に一覧が変わっても、品の位置を正しく測れるようにする
+      layoutRoot
       className="absolute inset-0 overflow-hidden bg-white"
       initial={false}
       animate={POSE[pose]}
@@ -61,6 +63,7 @@ export function Screen({
   const rest = from === "cover" ? { y: "0%" } : { x: "0%" };
   return (
     <motion.div
+      layoutRoot
       role="dialog"
       aria-label={label}
       className={cn(
@@ -100,12 +103,12 @@ export function ScreenHeader({
         <button
           type="button"
           onClick={onBack}
-          className="absolute top-0.5 left-1.5 flex h-11 items-center gap-1.5 px-2.5 text-[15px]"
+          className="absolute top-0.5 left-1.5 flex h-11 items-center gap-1.5 px-2.5 text-15"
         >
           {close ? <CloseIcon /> : <BackIcon />}
           {back}
         </button>
-        <h1 className="font-bold text-[17px]">{title}</h1>
+        <h1 className="font-bold text-17">{title}</h1>
       </div>
     </header>
   );

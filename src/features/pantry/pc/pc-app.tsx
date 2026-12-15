@@ -31,10 +31,12 @@ import { ViewSwitch } from "../components/view-switch";
 import { usePantry, useUi } from "../state/provider";
 import type { View } from "../state/ui";
 import { useCategoryScroll } from "../use-category-scroll";
+import { useDragSelect } from "../use-drag-select";
 import { useCandidates, useInventory } from "../use-lists";
 import { CategoryRows } from "./category-rows";
 import { Dialog } from "./dialog";
-import { MultiPanel, PickedPanel, RecentPanel } from "./panels";
+import { GuidePanel } from "./guide-panel";
+import { MultiPanel, PickedPanel } from "./panels";
 
 const AFTER_ADD = 260;
 
@@ -64,6 +66,12 @@ export function PcApp() {
   const candidates = useCandidates(candidateQuery);
   const addScroll = useCategoryScroll(candidates.categories);
   const addToTop = addScroll.toTop;
+  useDragSelect(
+    addScroll.ref,
+    candidates.picked.map((p) => p.key),
+    ui.togglePick,
+    adding,
+  );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: 候補の画面を開くたびに、渡された語から始める
   useLayoutEffect(() => setCandidateQuery(addQuery), [addQuery, adding]);
@@ -107,12 +115,12 @@ export function PcApp() {
       ? "multi"
       : item
         ? `item-${item.id}`
-        : "recent";
+        : "guide";
 
   return (
-    <div className="fixed inset-0 grid grid-cols-[232px_minmax(0,1fr)_320px] grid-rows-[72px_minmax(0,1fr)] overflow-hidden bg-white">
+    <div className="fixed inset-0 grid grid-cols-[14.5rem_minmax(0,1fr)_20rem] grid-rows-[4.5rem_minmax(0,1fr)] overflow-hidden bg-white">
       <aside className="row-span-2 flex flex-col overflow-hidden border-line border-r bg-side px-4 pt-6">
-        <h1 className="h-[34px] shrink-0 whitespace-nowrap pl-2 font-bold text-[20px]">
+        <h1 className="h-8.5 shrink-0 whitespace-nowrap pl-2 font-bold text-20">
           {APP_NAME}
         </h1>
         <div className="h-9 shrink-0 pl-2">
@@ -187,7 +195,7 @@ export function PcApp() {
           whileTap={{ scale: 0.95 }}
           transition={SPRING.press}
           onClick={() => go({ name: "settings" })}
-          className="-mr-2.5 ml-auto flex h-10 items-center gap-2 rounded-lg px-2.5 text-[15px] transition-colors hover:bg-[#f0f0f0]"
+          className="-mr-2.5 ml-auto flex h-10 items-center gap-2 rounded-lg px-2.5 text-15 transition-colors hover:bg-[#f0f0f0]"
         >
           <GearIcon />
           設定
@@ -212,11 +220,11 @@ export function PcApp() {
           className="absolute inset-0 overflow-y-auto px-10 pt-6 pb-24"
         >
           {word ? (
-            <p role="status" className="mb-3.5 text-[14px] text-ink-2">
+            <p role="status" className="mb-3.5 text-14 text-ink-2">
               在庫の中で「{word}」を含む {inventory.items.length}品
             </p>
           ) : (
-            <div className="mb-6 w-[380px]">
+            <div className="mb-6 w-95">
               <ViewSwitch
                 value={view}
                 buy={inventory.buy}
@@ -255,7 +263,7 @@ export function PcApp() {
               );
             }}
           </PantryList>
-          {word && <SearchCandidates word={word} className="w-[360px]" />}
+          {word && <SearchCandidates word={word} className="w-90" />}
         </motion.div>
 
         <AnimatePresence>
@@ -273,7 +281,7 @@ export function PcApp() {
               exit={{ opacity: 0, y: 20, transition: { duration: 0.16 } }}
               className="absolute inset-0 overflow-y-auto px-10 pt-6 pb-24"
             >
-              <h2 className="mb-4 font-bold text-[20px]">食材を加える</h2>
+              <h2 className="mb-4 font-bold text-20">食材を加える</h2>
               <PantryList
                 lead
                 items={candidates.items}
@@ -296,18 +304,18 @@ export function PcApp() {
                 }}
               </PantryList>
               {candidates.items.length === 0 && (
-                <p role="status" className="text-[14px] text-ink-2">
+                <p role="status" className="text-14 text-ink-2">
                   「{candidateQuery.trim()}」に合う候補はありません
                 </p>
               )}
             </motion.div>
           )}
         </AnimatePresence>
-        <Toast className="bottom-7 left-1/2 z-6 w-[440px] -translate-x-1/2" />
+        <Toast className="bottom-7 left-1/2 z-6 w-110 -translate-x-1/2" />
       </main>
 
       <section
-        aria-label={add ? "選んだ品" : "状態と最近変えた品"}
+        aria-label={add ? "選んだ品" : "状態を変える"}
         className="flex min-h-0 flex-col border-line border-l"
       >
         <div className="relative min-h-0 flex-1 overflow-hidden">
@@ -333,7 +341,7 @@ export function PcApp() {
                   pc
                   item={item}
                   title={(name) => (
-                    <h2 className="truncate font-bold text-[20px]">{name}</h2>
+                    <h2 className="truncate font-bold text-20">{name}</h2>
                   )}
                   onSave={(state, due) => {
                     ui.close();
@@ -345,7 +353,7 @@ export function PcApp() {
                   }}
                 />
               ) : (
-                <RecentPanel />
+                <GuidePanel buying={buying} />
               )}
             </motion.div>
           </AnimatePresence>
@@ -353,7 +361,7 @@ export function PcApp() {
         <div className="shrink-0 border-line border-t px-6 pt-5 pb-6">
           {add ? (
             <>
-              <p className="mb-2.5 h-[17px] text-[13px] text-ink-2">
+              <p className="mb-2.5 h-4.25 text-13 text-ink-2">
                 {candidates.allAru && "「ある」で一覧に加わります"}
               </p>
               <div className="flex gap-2.5">
@@ -377,7 +385,8 @@ export function PcApp() {
             </>
           ) : (
             <Button
-              variant="sub"
+              // 右の欄で操作している間は、そちらの「決定」を主にする
+              variant={panel === "guide" ? "main" : "sub"}
               className="w-full gap-2.5"
               onClick={() => {
                 ui.clearMulti();
@@ -421,15 +430,15 @@ function Dialogs() {
             key="register"
             title="候補にない食材を登録"
             onClose={close}
-            className="w-[560px]"
+            className="w-140"
           >
             <div className="px-7 pt-0.5 pb-6">
               <RegisterForm id="register-pc" pc />
               <div className="mt-6 flex justify-end gap-3">
-                <Button variant="sub" className="w-[120px]" onClick={close}>
+                <Button variant="sub" className="w-30" onClick={close}>
                   やめる
                 </Button>
-                <Button type="submit" form="register-pc" className="w-[200px]">
+                <Button type="submit" form="register-pc" className="w-50">
                   登録して選ぶ
                 </Button>
               </div>
@@ -437,12 +446,7 @@ function Dialogs() {
           </Dialog>
         )}
         {top === "settings" && (
-          <Dialog
-            key="settings"
-            title="設定"
-            onClose={close}
-            className="w-[480px]"
-          >
+          <Dialog key="settings" title="設定" onClose={close} className="w-120">
             <div className="px-7 pb-7">
               <SettingsBody
                 pc
@@ -457,9 +461,9 @@ function Dialogs() {
             plain
             title={DELETE_TITLE}
             onClose={close}
-            className="w-[440px] p-8 text-center"
+            className="w-110 p-8 text-center"
           >
-            <p className="mt-3 text-[15px] text-ink-2 leading-[1.7]">
+            <p className="mt-3 text-15 text-ink-2 leading-[1.7]">
               {DELETE_TEXT}
             </p>
             <DeleteActions pc onCancel={close} />
@@ -480,7 +484,7 @@ function SearchBox({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className={cn(fieldBox, "h-10 w-[300px]")}>
+    <div className={cn(fieldBox, "h-10 w-75")}>
       <SearchIcon className="shrink-0" />
       <input
         type="text"
@@ -489,14 +493,14 @@ function SearchBox({
         placeholder={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={cn(bareInput, "text-[15px]")}
+        className={cn(bareInput, "text-15")}
       />
       {value && (
         <button
           type="button"
           aria-label="検索をやめる"
           onClick={() => onChange("")}
-          className="-mr-2.5 flex size-[30px] shrink-0 items-center justify-center rounded-lg hover:bg-[#f0f0f0]"
+          className="-mr-2.5 flex size-7.5 shrink-0 items-center justify-center rounded-lg hover:bg-[#f0f0f0]"
         >
           <CloseIcon />
         </button>

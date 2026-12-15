@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { Roll } from "@/components/ui/roll";
+import { inParens, Roll } from "@/components/ui/roll";
 import { cn } from "@/lib/cn";
 import { EXIT, SPRING, spring } from "@/lib/springs";
 
@@ -24,7 +24,7 @@ export function CategoryRows({
 }) {
   return (
     <>
-      <div className="flex justify-between px-2 pb-2 font-bold text-[13px] text-ink-2">
+      <div className="flex justify-between px-2 pb-2 font-bold text-13 text-ink-2">
         <span>{heads[0]}</span>
         <span>{heads[1]}</span>
       </div>
@@ -55,7 +55,7 @@ export function CategoryRows({
                   aria-current={on || undefined}
                   onClick={() => onSelect(category)}
                   className={cn(
-                    "relative flex h-9 w-full items-center justify-between whitespace-nowrap rounded-input px-2 text-left text-[15px]",
+                    "relative flex h-9 w-full items-center justify-between whitespace-nowrap rounded-input px-2 text-left text-15",
                     on ? "font-bold" : "enabled:hover:bg-[#f0f0f0]",
                   )}
                 >
@@ -63,10 +63,11 @@ export function CategoryRows({
                   {count > 0 && (
                     <Roll
                       value={count}
+                      format={red ? inParens : undefined}
                       className={
                         red
                           ? "font-bold text-red"
-                          : "font-normal text-[13px] text-ink-2"
+                          : "font-normal text-13 text-ink-2"
                       }
                     />
                   )}

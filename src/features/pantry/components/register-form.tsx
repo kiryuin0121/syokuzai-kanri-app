@@ -98,9 +98,7 @@ export function RegisterForm({ id, pc }: { id: string; pc?: boolean }) {
             <div className="mt-2 flex items-center gap-3 rounded-input border border-line bg-side px-3 py-2.5">
               <FoodImage icon={similar.icon} name={similar.name} size={32} />
               <div>
-                <p className="mb-[3px] text-[12px] text-ink-2">
-                  候補にあります
-                </p>
+                <p className="mb-[3px] text-12 text-ink-2">候補にあります</p>
                 <p>{similar.name}</p>
               </div>
               <TextButton
@@ -141,7 +139,7 @@ export function RegisterForm({ id, pc }: { id: string; pc?: boolean }) {
       </div>
       <FieldError id={`${id}-place-error`}>{errors.place?.message}</FieldError>
 
-      <p className="mt-[18px] mb-2 font-bold text-[14px]">絵</p>
+      <p className="mt-4.5 mb-2 font-bold text-14">絵</p>
       <div className="flex items-center gap-3.5">
         <motion.span
           key={icon ?? [...name.trim()][0] ?? ""}
@@ -167,7 +165,7 @@ export function RegisterForm({ id, pc }: { id: string; pc?: boolean }) {
             transition={SPRING.move}
             className="overflow-hidden"
           >
-            <ul className="mt-2.5 grid max-h-[184px] grid-cols-[repeat(auto-fill,minmax(52px,1fr))] gap-1.5 overflow-y-auto overscroll-contain rounded-input border border-line p-2">
+            <ul className="mt-2.5 grid max-h-46 grid-cols-[repeat(auto-fill,minmax(52px,1fr))] gap-1.5 overflow-y-auto overscroll-contain rounded-input border border-line p-2">
               {[null, ...ICONS].map((v) => (
                 <li key={v ?? "initial"}>
                   <button
@@ -196,7 +194,7 @@ export function RegisterForm({ id, pc }: { id: string; pc?: boolean }) {
         )}
       </AnimatePresence>
 
-      <p className="mt-[18px] mb-2 font-bold text-[14px]">最初の状態</p>
+      <p className="mt-4.5 mb-2 font-bold text-14">最初の状態</p>
       <Controller
         control={control}
         name="state"

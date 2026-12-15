@@ -33,14 +33,14 @@ export function ItemEditor({
         <FoodImage icon={item.icon} name={item.name} size={pc ? 56 : 40} />
         <div className="min-w-0">
           {title(item.name)}
-          <p className="mt-1 text-[13px] text-ink-2">
+          <p className="mt-1 text-13 text-ink-2">
             {item.category}
             {item.subcategory && ` / ${item.subcategory}`}
           </p>
         </div>
       </div>
       {pc ? (
-        <p className="mt-[26px] mb-2 font-bold text-[14px]">状態</p>
+        <p className="mt-6.5 mb-2 font-bold text-14">状態</p>
       ) : (
         <div className="h-4" />
       )}
@@ -57,7 +57,7 @@ export function ItemEditor({
         labelClassName={pc ? undefined : "mt-4"}
       />
       <Button
-        className={pc ? "mt-6 w-full" : "mt-[22px] w-full"}
+        className={pc ? "mt-6 w-full" : "mt-5.5 w-full"}
         onClick={() => onSave(state, due)}
       >
         決定

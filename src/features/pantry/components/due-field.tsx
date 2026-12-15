@@ -33,7 +33,7 @@ export function DueField({
           animate={{ opacity: 1, y: 0 }}
           transition={SPRING.enter}
           aria-hidden
-          className={cn(value === null && "text-[15px] text-ink-2")}
+          className={cn(value === null && "text-15 text-ink-2")}
         >
           {value ? shortDate(value) : "＋ 期限を入れる"}
         </motion.span>

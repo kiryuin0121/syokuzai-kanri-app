@@ -1,6 +1,12 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  useAnimate,
+  useReducedMotion,
+} from "motion/react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { CheckIcon, RingIcon, TickIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { EXIT, SPRING } from "@/lib/springs";
@@ -73,7 +79,7 @@ export function Tile({
         aria-label={label}
         aria-pressed={toggle ? mark === "check" : undefined}
         className={cn(
-          "flex h-full min-h-[100px] w-full select-none flex-col items-center rounded-tile pt-[22px] pb-2 text-center outline-[1.5px] -outline-offset-[1.5px] transition-[background-color,outline-color,outline-width,outline-offset] duration-300 ease-out pc:min-h-28 pc:pt-6",
+          "flex h-full min-h-27 w-full select-none flex-col [-webkit-touch-callout:none] items-center rounded-tile pt-5.5 pb-2 text-center outline-[1.5px] -outline-offset-[1.5px] transition-[background-color,outline-color,outline-width,outline-offset] duration-300 ease-out pc:min-h-31.5 pc:pt-6",
           "focus-visible:outline-[3px] focus-visible:-outline-offset-[3px] focus-visible:outline-ink",
           LOOK[shown],
           selected
@@ -81,22 +87,19 @@ export function Tile({
             : "pc:hover:outline-control",
         )}
       >
-        <motion.span
-          key={shown}
-          initial={{ scale: 0.86 }}
-          animate={{ scale: 1 }}
-          transition={SPRING.pop}
+        <Pop
+          on={shown}
           className={cn(
-            "mb-[5px] block transition-opacity duration-300 pc:mb-1.5",
+            "mb-1.25 block transition-opacity duration-300 pc:mb-1.5",
             bought && "opacity-55",
           )}
         >
           <FoodImage icon={icon} name={name} size={pc ? 54 : 44} />
-        </motion.span>
+        </Pop>
         <span
           className={cn(
-            "relative max-w-full overflow-hidden text-ellipsis whitespace-nowrap px-0.5 text-[14px] transition-colors duration-300",
-            name.length >= 7 && "text-[12px] tracking-[-0.02em]",
+            "relative max-w-full overflow-hidden text-ellipsis whitespace-nowrap px-0.5 text-14 transition-colors duration-300",
+            name.length >= 7 && "text-12 tracking-[-0.02em]",
             bought && "text-ink-2",
           )}
         >
@@ -115,7 +118,7 @@ export function Tile({
             initial={{ opacity: 0, y: -5 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...SPRING.enter, delay: 0.1 }}
-            className="mt-0.5 flex items-center gap-1 font-bold text-[12px]"
+            className="mt-0.5 flex items-center gap-1 font-bold text-12"
           >
             <TickIcon />
             買った
@@ -123,8 +126,8 @@ export function Tile({
         ) : due ? (
           <span
             className={cn(
-              "mt-px text-[12px]",
-              soon ? "font-bold text-ink" : "text-ink-2",
+              "mt-px text-12",
+              soon ? "font-bold text-red" : "text-ink-2",
             )}
           >
             {dueLabel(due, today)}
@@ -145,10 +148,10 @@ export function Tile({
             }}
             exit={{ scale: 0.5, opacity: 0, transition: EXIT }}
             className={cn(
-              "pointer-events-none absolute top-1 right-1 rounded-[3px] font-bold text-[13px] leading-[14px]",
+              "pointer-events-none absolute top-1 right-1 rounded-[3px] font-bold text-13 leading-3.5",
               state === "nai"
                 ? "bg-red px-1.5 py-[3px] text-white"
-                : "border-[1.5px] border-red bg-suk-tag px-[4.5px] py-[1.5px] text-red",
+                : "border-[1.5px] border-red bg-suk-tag px-1.125 py-[1.5px] text-red",
             )}
           >
             {STATE_LABEL[state]}
@@ -156,7 +159,7 @@ export function Tile({
         )}
       </AnimatePresence>
 
-      {mark && !onMark && <Mark checked={mark === "check"} />}
+      {!onMark && <Mark mark={mark} />}
       {onMark && (
         <button
           type="button"
@@ -170,25 +173,55 @@ export function Tile({
               : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100",
           )}
         >
-          <Mark checked={mark === "check"} />
+          <Mark mark={mark ?? "ring"} />
         </button>
       )}
     </motion.div>
   );
 }
 
-function Mark({ checked }: { checked: boolean }) {
+/** 左上の丸。はじめから出ている時は、動かさない */
+function Mark({ mark }: { mark: TileProps["mark"] }) {
   return (
-    <motion.span
-      key={String(checked)}
-      aria-hidden
-      initial={{ scale: 0.4, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={SPRING.pop}
-      className="pointer-events-none absolute top-[5px] left-[5px]"
-    >
-      {checked ? <CheckIcon /> : <RingIcon />}
-    </motion.span>
+    <AnimatePresence initial={false}>
+      {mark && (
+        <motion.span
+          key={mark}
+          aria-hidden
+          initial={{ scale: 0.4, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={SPRING.pop}
+          className="pointer-events-none absolute top-1.25 left-1.25"
+        >
+          {mark === "check" ? <CheckIcon /> : <RingIcon />}
+        </motion.span>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/** on が変わった時だけ、軽く弾ませる。中身は作り直さない */
+function Pop({
+  on,
+  className,
+  children,
+}: {
+  on: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const [scope, animate] = useAnimate<HTMLSpanElement>();
+  const reduced = useReducedMotion();
+  const last = useRef(on);
+  useEffect(() => {
+    if (last.current === on) return;
+    last.current = on;
+    if (!reduced) animate(scope.current, { scale: [0.86, 1] }, SPRING.pop);
+  }, [on, reduced, animate, scope]);
+  return (
+    <span ref={scope} className={className}>
+      {children}
+    </span>
   );
 }
 

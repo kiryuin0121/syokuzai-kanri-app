@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CATALOG, CATALOG_BY_ID, withCatalogIcon } from "../catalog";
-import { dueLabel, isDueSoon, toDay, whenLabel } from "../date";
+import { dueLabel, isDueSoon, toDay } from "../date";
 import { applyOp, countToBuy, matches, similarCandidate } from "../model";
 import type { Op, Snapshot } from "../schema";
 
@@ -90,14 +90,6 @@ describe("日付", () => {
   ])("期限 %s は「%s」", (due, label, soon) => {
     expect(dueLabel(due, "2026-12-15")).toBe(label);
     expect(isDueSoon(due, "2026-12-15")).toBe(soon);
-  });
-
-  it("変えた時刻は、今・時刻・昨日・日付で表す", () => {
-    const now = Date.parse("2026-12-15T12:00:00+09:00");
-    expect(whenLabel("2026-12-15T11:59:30+09:00", now)).toBe("今");
-    expect(whenLabel("2026-12-15T08:05:00+09:00", now)).toBe("8:05");
-    expect(whenLabel("2026-12-14T23:00:00+09:00", now)).toBe("昨日");
-    expect(whenLabel("2026-12-01T23:00:00+09:00", now)).toBe("12/1");
   });
 });
 

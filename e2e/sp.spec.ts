@@ -49,15 +49,21 @@ test("食材を加え、状態を変え、買って、元に戻す", async ({ pa
   await expect(tile("にんじん、買った")).toBeVisible();
   await expect(tile("買うもの(1)")).toBeVisible();
   await shot(page, "sp-6-bought");
+  // 前の通知が消え終わるのを待つ
+  await expect(tile("元に戻す")).toHaveCount(1);
   await tile("元に戻す").click();
   await expect(tile("買うもの(2)")).toBeVisible();
+  await expect(tile("買い物を終える")).toBeHidden();
+  await tile("ビーツ、少ない").click();
+  await tile("買い物を終える").click();
+  await expect(tile("ビーツ、ある")).toBeVisible();
 
   // 読み込み直しても残っている
   await page.waitForResponse((r) => r.url().includes("/api/") && r.ok());
   await page.waitForTimeout(1500);
   await page.reload();
   await expect(tile(/^にんじん、ない、期限/)).toBeVisible();
-  await expect(tile("ビーツ、少ない")).toBeVisible();
+  await expect(tile("ビーツ、ある")).toBeVisible();
 });
 
 test("検索し、ブラウザの「戻る」で1つずつ閉じる", async ({ page }) => {
@@ -78,4 +84,46 @@ test("検索し、ブラウザの「戻る」で1つずつ閉じる", async ({ p
   await expect(search).toBeVisible();
   await page.goBack();
   await expect(search).toBeHidden();
+});
+
+test("スワイプで分類を移り、長押ししてなぞって選ぶ", async ({ page }) => {
+  await page.getByRole("button", { name: "食材を加える" }).click();
+  const add = page.getByRole("dialog", { name: "食材を加える" });
+  const tabs = add.getByRole("navigation", { name: "分類" });
+  const current = tabs.locator("[aria-current]");
+  const second = await tabs.getByRole("button").nth(1).innerText();
+  await page.waitForTimeout(800);
+
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", at?: number[]) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: at ? [{ x: at[0], y: at[1] }] : [],
+    });
+  const drag = async (from: number[], to: number[], hold = 0) => {
+    await send("touchStart", from);
+    await page.waitForTimeout(hold);
+    for (let n = 1; n <= 10; n++) {
+      await send(
+        "touchMove",
+        from.map((v, i) => v + ((to[i] - v) * n) / 10),
+      );
+      await page.waitForTimeout(16);
+    }
+    await send("touchEnd");
+  };
+
+  await drag([300, 400], [100, 400]);
+  await expect(current).toHaveText(second);
+  await drag([100, 400], [300, 400]);
+  await expect(current).not.toHaveText(second);
+  await page.waitForTimeout(600);
+
+  const center = async (n: number) => {
+    const box = await add.locator("[data-key]").nth(n).boundingBox();
+    if (!box) throw new Error("品が見つかりません");
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  };
+  await drag(await center(0), await center(3), 500);
+  await expect(add.getByRole("button", { name: "4品を加える" })).toBeVisible();
 });

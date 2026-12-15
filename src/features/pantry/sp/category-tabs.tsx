@@ -41,11 +41,11 @@ export function CategoryTabs({
   return (
     <nav
       aria-label="分類"
-      className="relative h-[45px] shrink-0 border-line border-b"
+      className="relative h-11.25 shrink-0 border-line border-b"
     >
       <div
         ref={ref}
-        className="no-scrollbar relative flex h-[45px] gap-[22px] overflow-x-auto pr-16 pl-4"
+        className="no-scrollbar relative flex h-11.25 gap-5.5 overflow-x-auto pr-16 pl-4"
       >
         {categories.map((c) => {
           const on = c === current;
@@ -59,7 +59,7 @@ export function CategoryTabs({
               animate={{ opacity: 1 }}
               onClick={() => onSelect(c)}
               className={cn(
-                "relative h-full shrink-0 whitespace-nowrap text-[15px] transition-colors duration-200 before:absolute before:-inset-x-[11px] before:inset-y-0 focus-visible:-outline-offset-4",
+                "relative h-full shrink-0 whitespace-nowrap text-15 transition-colors duration-200 before:absolute before:-inset-x-2.75 before:inset-y-0 focus-visible:-outline-offset-4",
                 on ? "font-bold text-ink" : "text-ink-2",
               )}
             >

@@ -111,7 +111,7 @@ model Item {
   @@map("item")
 }
 
-/// 品を変えた記録。「最近変えた品」と「元に戻す」に使う
+/// 品を変えた記録。「元に戻す」に使う
 model Change {
   id        String   @id @db.Uuid
   userId    String

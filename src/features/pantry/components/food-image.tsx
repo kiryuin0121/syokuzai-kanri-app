@@ -10,16 +10,18 @@ export function FoodImage({
 }: {
   icon: string | null;
   name: string;
+  /** 基準の画面での大きさ（px） */
   size: number;
   className?: string;
 }) {
-  const box = { width: size, height: size };
+  const box = { width: `${size / 16}rem`, height: `${size / 16}rem` };
   if (icon) {
     return (
       <Image
         src={`/icons/${icon}.webp`}
         alt=""
-        {...box}
+        width={size}
+        height={size}
         draggable={false}
         loading="eager"
         className={cn("shrink-0 object-contain", className)}
@@ -34,7 +36,7 @@ export function FoodImage({
         "flex shrink-0 items-center justify-center rounded-tile bg-mono font-bold text-mono-ink",
         className,
       )}
-      style={{ ...box, fontSize: Math.round(size * 0.45) }}
+      style={{ ...box, fontSize: `${(size * 0.45) / 16}rem` }}
     >
       {[...name.trim()][0] ?? ""}
     </span>

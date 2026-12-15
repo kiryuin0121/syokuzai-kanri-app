@@ -8,7 +8,7 @@ import { bareInput, fieldBox } from "@/components/ui/field";
 import { GearIcon, PlusIcon, SearchIcon } from "@/components/ui/icons";
 import { APP_NAME } from "@/lib/app";
 import { cn } from "@/lib/cn";
-import { SPRING, spring } from "@/lib/springs";
+import { EXIT, SPRING, spring } from "@/lib/springs";
 import { AddButton } from "../components/add-button";
 import { ItemEditor } from "../components/item-editor";
 import { PantryList } from "../components/pantry-list";
@@ -27,7 +27,9 @@ import { ViewSwitch } from "../components/view-switch";
 import { usePantry, useUi } from "../state/provider";
 import type { Layer, LayerName, View } from "../state/ui";
 import { useCategoryScroll } from "../use-category-scroll";
+import { useDragSelect } from "../use-drag-select";
 import { useCandidates, useInventory } from "../use-lists";
+import { CategoryPager } from "./category-pager";
 import { CategoryTabs } from "./category-tabs";
 import { Backdrop, type Behind, Screen, ScreenHeader } from "./screen";
 import { Sheet } from "./sheet";
@@ -93,7 +95,7 @@ export function SpApp() {
             <ItemEditor
               item={item}
               title={(name) => (
-                <Dialog.Title className="truncate font-bold text-[18px]">
+                <Dialog.Title className="truncate font-bold text-18">
                   {name}
                 </Dialog.Title>
               )}
@@ -113,10 +115,10 @@ export function SpApp() {
         )}
         {find(layers, "delete") && (
           <Sheet key="delete" onClose={close}>
-            <Dialog.Title className="mt-2 text-center font-bold text-[18px]">
+            <Dialog.Title className="mt-2 text-center font-bold text-18">
               {DELETE_TITLE}
             </Dialog.Title>
-            <p className="mt-3 text-center text-[15px] text-ink-2 leading-[1.6]">
+            <p className="mt-3 text-center text-15 text-ink-2 leading-[1.6]">
               {DELETE_TEXT}
             </p>
             <DeleteActions onCancel={close} />
@@ -133,8 +135,9 @@ function Home({ selected }: { selected?: string }) {
   const bought = useUi((s) => s.bought);
   const toast = useUi((s) => s.toast);
   const inventory = useInventory();
-  const scroll = useCategoryScroll(inventory.shownCategories);
+  const scroll = useCategoryScroll(inventory.shownCategories, { tail: true });
   const buying = view === "buy";
+  const shopping = buying && Object.keys(bought).length > 0;
 
   const change = (next: View) => {
     scroll.toTop();
@@ -143,8 +146,8 @@ function Home({ selected }: { selected?: string }) {
 
   return (
     <div className="absolute inset-0 flex flex-col bg-white pt-[env(safe-area-inset-top)]">
-      <header className="flex h-[52px] shrink-0 items-center pr-1.5 pl-4">
-        <h1 className="whitespace-nowrap font-bold text-[19px]">{APP_NAME}</h1>
+      <header className="flex h-13 shrink-0 items-center pr-1.5 pl-4">
+        <h1 className="whitespace-nowrap font-bold text-19">{APP_NAME}</h1>
         <div className="ml-2.5">
           <SyncAlert />
         </div>
@@ -176,49 +179,82 @@ function Home({ selected }: { selected?: string }) {
         current={scroll.current}
         onSelect={scroll.jump}
       />
-      <motion.main
-        layoutScroll
-        {...scroll.scroller}
-        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-32"
-      >
-        <PantryList
-          items={inventory.items}
-          counts={view === "due" ? undefined : inventory.headCounts}
+      <CategoryPager scroll={scroll}>
+        <motion.main
+          layoutScroll
+          {...scroll.scroller}
+          className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-[max(8rem,var(--tail,0px))]"
         >
-          {(item) => (
-            <Tile
-              name={item.name}
-              icon={item.icon}
-              state={item.state}
-              due={item.due}
-              today={today}
-              selected={selected === item.id}
-              bought={buying && !!bought[item.id]}
-              mark={buying ? (bought[item.id] ? "check" : "ring") : undefined}
-              toggle={buying}
-              onPress={() =>
-                buying
-                  ? actions.toggleBought(item)
-                  : ui.open({ name: "item", id: item.id })
-              }
-            />
-          )}
-        </PantryList>
-      </motion.main>
+          <PantryList
+            items={inventory.items}
+            counts={view === "due" ? undefined : inventory.headCounts}
+          >
+            {(item) => (
+              <Tile
+                name={item.name}
+                icon={item.icon}
+                state={item.state}
+                due={item.due}
+                today={today}
+                selected={selected === item.id}
+                bought={buying && !!bought[item.id]}
+                mark={buying ? (bought[item.id] ? "check" : "ring") : undefined}
+                toggle={buying}
+                onPress={() =>
+                  buying
+                    ? actions.toggleBought(item)
+                    : ui.open({ name: "item", id: item.id })
+                }
+              />
+            )}
+          </PantryList>
+        </motion.main>
+      </CategoryPager>
 
-      <motion.button
-        type="button"
-        aria-label="食材を加える"
-        onClick={() => ui.open({ name: "add", query: "" })}
-        initial={false}
-        animate={{ y: toast ? -60 : 0 }}
-        whileTap={{ scale: 0.93 }}
-        transition={spring(0.46, 0.14)}
-        className="absolute right-4 bottom-safe-16 z-5 flex size-14 items-center justify-center rounded-full border-[1.5px] border-control bg-white shadow-fab"
-      >
-        <PlusIcon />
-      </motion.button>
-      <Toast className="inset-x-4 bottom-safe-16 z-6 mx-auto max-w-[528px]" />
+      <div className="pointer-events-none absolute inset-x-4 bottom-safe-16 z-6">
+        <motion.div
+          initial={false}
+          animate={{ y: toast && !shopping ? "-3.75rem" : "0rem" }}
+          transition={spring(0.46, 0.14)}
+          className="flex items-center justify-end gap-3"
+        >
+          <AnimatePresence initial={false}>
+            {shopping && (
+              <motion.div
+                key="finish"
+                initial={{ y: 90, opacity: 0 }}
+                animate={{ y: 0, opacity: 1, transition: SPRING.toast }}
+                exit={{ y: 24, opacity: 0, transition: EXIT }}
+                className="pointer-events-auto min-w-0 flex-1"
+              >
+                <Button
+                  className="h-14 w-full rounded-full"
+                  onClick={() => change("all")}
+                >
+                  買い物を終える
+                </Button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <motion.button
+            type="button"
+            aria-label="食材を加える"
+            onClick={() => ui.open({ name: "add", query: "" })}
+            whileTap={{ scale: 0.93 }}
+            transition={SPRING.press}
+            className="pointer-events-auto flex size-14 shrink-0 items-center justify-center rounded-full border-[1.5px] border-control bg-white"
+          >
+            <PlusIcon />
+          </motion.button>
+        </motion.div>
+        <Toast
+          swipe
+          className={cn(
+            "inset-x-0 mx-auto max-w-132",
+            shopping ? "bottom-full mb-3" : "bottom-0",
+          )}
+        />
+      </div>
     </div>
   );
 }
@@ -271,7 +307,7 @@ function Search() {
           animate={{ x: 0, opacity: 1 }}
           transition={SPRING.move}
           onClick={() => ui.close()}
-          className="-my-0.5 -mr-2 h-11 shrink-0 px-2 text-[15px]"
+          className="-my-0.5 -mr-2 h-11 shrink-0 px-2 text-15"
         >
           キャンセル
         </motion.button>
@@ -281,7 +317,7 @@ function Search() {
           layoutScroll
           className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-safe-40"
         >
-          <p role="status" className="mb-2.5 text-[13px] text-ink-2">
+          <p role="status" className="mb-2.5 text-13 text-ink-2">
             在庫の中で「{word}」を含む {items.length}品
           </p>
           <PantryList items={items} counts={headCounts}>
@@ -309,9 +345,10 @@ function AddScreen({ query: initial }: { query: string }) {
   const layers = useUi((s) => s.layers);
   const [query, setQuery] = useState(initial);
   const c = useCandidates(query);
-  const scroll = useCategoryScroll(c.categories);
+  const scroll = useCategoryScroll(c.categories, { tail: true });
   const { toTop } = scroll;
   const keys = c.picked.map((p) => p.key);
+  useDragSelect(scroll.ref, keys, ui.togglePick);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: 語を変えたら、先頭から見せる
   useLayoutEffect(toTop, [query]);
@@ -325,7 +362,7 @@ function AddScreen({ query: initial }: { query: string }) {
         onBack={() => ui.close()}
       />
       <div className="shrink-0 px-4 pt-2.5">
-        <div className={cn(fieldBox, "h-[42px]")}>
+        <div className={cn(fieldBox, "h-10.5")}>
           <SearchIcon className="shrink-0" />
           <input
             type="search"
@@ -335,7 +372,7 @@ function AddScreen({ query: initial }: { query: string }) {
             placeholder="候補から探す"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className={cn(bareInput, "placeholder:text-[15px]")}
+            className={cn(bareInput, "placeholder:text-15")}
           />
         </div>
       </div>
@@ -345,61 +382,59 @@ function AddScreen({ query: initial }: { query: string }) {
         current={scroll.current}
         onSelect={scroll.jump}
       />
-      <motion.div
-        layoutScroll
-        {...scroll.scroller}
-        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-6"
-      >
-        <PantryList items={c.items} notes={c.notes}>
-          {(item) => {
-            const on = keys.includes(item.key);
-            return (
-              <Tile
-                name={item.name}
-                icon={item.icon}
-                today={today}
-                highlight={query}
-                selected={on}
-                mark={on ? "check" : "ring"}
-                toggle
-                onPress={() => ui.togglePick(item.key)}
-              />
-            );
-          }}
-        </PantryList>
-        {c.items.length === 0 && (
-          <p role="status" className="pt-2 text-[14px] text-ink-2">
-            「{query.trim()}」に合う候補はありません
-          </p>
-        )}
-      </motion.div>
-      <div className="shrink-0 border-line-bar border-t bg-white px-4 pt-3 pb-safe-16">
-        <div className="flex h-12 items-center gap-2.5">
-          <div className="min-w-0 flex-1" aria-live="polite">
-            <p className="truncate font-bold text-[14px]">
-              {c.picked
-                .slice(0, 2)
-                .map((p) => p.name)
-                .join("、")}
-              {c.picked.length > 2 && ` ほか${c.picked.length - 2}品`}
-            </p>
-            {c.allAru && (
-              <p className="mt-[3px] text-[13px] text-ink-2">
-                「ある」で加わります
-              </p>
-            )}
-          </div>
-          <AddButton
-            count={c.picked.length}
-            className="w-[150px] shrink-0"
-            onClick={() => {
-              ui.close(layers.length);
-              setTimeout(actions.addPicked, AFTER_COVER);
+      <CategoryPager scroll={scroll}>
+        <motion.div
+          layoutScroll
+          {...scroll.scroller}
+          className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-[max(1.5rem,var(--tail,0px))]"
+        >
+          <PantryList items={c.items} notes={c.notes}>
+            {(item) => {
+              const on = keys.includes(item.key);
+              return (
+                <Tile
+                  name={item.name}
+                  icon={item.icon}
+                  today={today}
+                  highlight={query}
+                  selected={on}
+                  mark={on ? "check" : "ring"}
+                  toggle
+                  onPress={() => ui.togglePick(item.key)}
+                />
+              );
             }}
-          />
+          </PantryList>
+          {c.items.length === 0 && (
+            <p role="status" className="pt-2 text-14 text-ink-2">
+              「{query.trim()}」に合う候補はありません
+            </p>
+          )}
+        </motion.div>
+      </CategoryPager>
+      <div className="shrink-0 border-line-bar border-t bg-white px-4 pt-3 pb-safe-16">
+        <div className="mb-2.5 flex items-baseline gap-2.5" aria-live="polite">
+          <p className="min-w-0 truncate font-bold text-14">
+            {c.picked
+              .slice(0, 2)
+              .map((p) => p.name)
+              .join("、")}
+            {c.picked.length > 2 && ` ほか${c.picked.length - 2}品`}
+          </p>
+          <p className="shrink-0 text-13 text-ink-2">
+            {c.allAru ? "「ある」で加わります" : "\u00a0"}
+          </p>
         </div>
+        <AddButton
+          count={c.picked.length}
+          className="w-full"
+          onClick={() => {
+            ui.close(layers.length);
+            setTimeout(actions.addPicked, AFTER_COVER);
+          }}
+        />
         <TextButton
-          className="mt-3 text-[14px]"
+          className="mt-3 text-14"
           onClick={() => ui.open({ name: "register" })}
         >
           候補にない食材を登録
@@ -422,7 +457,7 @@ function RegisterScreen() {
         <RegisterForm id="register-sp" />
       </div>
       <div className="flex shrink-0 justify-end px-4 pt-3 pb-safe-34">
-        <Button type="submit" form="register-sp" className="w-[200px]">
+        <Button type="submit" form="register-sp" className="w-50">
           登録して選ぶ
         </Button>
       </div>
