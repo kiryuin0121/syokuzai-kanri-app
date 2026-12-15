@@ -110,7 +110,7 @@ export function SpApp() {
               }}
               onRemove={() => {
                 ui.close();
-                setTimeout(() => actions.removeItem(item), AFTER_SHEET);
+                setTimeout(() => actions.removeItems([item]), AFTER_SHEET);
               }}
             />
           </Sheet>

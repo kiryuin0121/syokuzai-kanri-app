@@ -45,6 +45,19 @@ test("加える・選ぶ・まとめて変える・検索・元に戻す", async
   await button("元に戻す").click();
   await expect(button("買うもの(0)")).toBeVisible();
 
+  // 複数選択した品を、まとめて外す
+  await button("にんじん、ある").hover();
+  await button("にんじんを選ぶ").click();
+  await button("豆腐、ある").click();
+  await button("一覧から外す").click();
+  await expect(page.getByText("2品を一覧から外しました")).toBeVisible();
+  await expect(button("にんじん、ある")).toBeHidden();
+  await expect(button("豆腐、ある")).toBeHidden();
+  await expect(button("キャベツ、ある")).toBeVisible();
+  await button("元に戻す").click();
+  await expect(button("にんじん、ある")).toBeVisible();
+  await expect(button("豆腐、ある")).toBeVisible();
+
   // 検索
   await page.getByLabel("在庫を探す").fill("にん");
   await expect(page.getByText("を含む 1品")).toBeVisible();

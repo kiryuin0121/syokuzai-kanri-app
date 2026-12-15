@@ -396,7 +396,7 @@ export function PcApp() {
                   }}
                   onRemove={() => {
                     ui.close();
-                    actions.removeItem(item);
+                    actions.removeItems([item]);
                   }}
                 />
               ) : null}

@@ -66,7 +66,10 @@ export function MultiPanel({ items }: { items: Item[] }) {
         >
           決定
         </Button>
-        <div className="mt-5 text-center">
+        <div className="mt-5 flex flex-col items-center gap-7">
+          <TextButton onClick={() => actions.removeItems(items)}>
+            一覧から外す
+          </TextButton>
           <TextButton onClick={ui.clearMulti}>選択をやめる</TextButton>
         </div>
       </motion.div>

@@ -118,16 +118,19 @@ export function createActions(outbox: Outbox, ui: Ui, client: QueryClient) {
       ui.markBought(item.id, id);
       ui.showToast(`${item.name}を「買った」にしました`, [id]);
     },
-    removeItem(item: Item) {
-      const changeIds = [uuid()];
+    /** 一覧から外す。複数選択の品は、まとめて外す */
+    removeItems(items: Item[]) {
+      const changeIds = uuids(items);
+      ui.clearMulti();
       outbox.push({
         opId: uuid(),
         type: "remove",
-        ids: [item.id],
+        ids: items.map((i) => i.id),
         changeIds,
         at: nowIso(),
       });
-      ui.showToast(`${item.name}を一覧から外しました`, changeIds);
+      const what = items.length === 1 ? items[0].name : `${items.length}品`;
+      ui.showToast(`${what}を一覧から外しました`, changeIds);
     },
     /** 候補の画面で選んだ食材を、delay ミリ秒後に一覧へ加える。選んだ食材は、呼んだ時に決まる */
     addPicked(delay: number) {
