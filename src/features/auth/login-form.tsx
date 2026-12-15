@@ -99,7 +99,7 @@ export function LoginForm() {
                   <motion.span
                     layoutId="login-underline"
                     transition={spring(0.38, 0.1)}
-                    className="absolute inset-x-0 bottom-0 h-[3px] bg-ink"
+                    className="absolute inset-x-0 bottom-0 h-[3px] bg-ink pc:h-0.5"
                   />
                 )}
               </button>
