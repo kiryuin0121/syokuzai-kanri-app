@@ -16,6 +16,7 @@ import { cn } from "@/lib/cn";
 import { SPRING, spring } from "@/lib/springs";
 import { AddButton } from "../components/add-button";
 import { ItemEditor } from "../components/item-editor";
+import { SyncStatus, useListSync } from "../components/list-sync";
 import { PantryList } from "../components/pantry-list";
 import { RegisterForm } from "../components/register-form";
 import { SearchCandidates } from "../components/search-candidates";
@@ -37,6 +38,7 @@ import { useCandidates, useInventory } from "../use-lists";
 import { CategoryRows } from "./category-rows";
 import { Dialog } from "./dialog";
 import { MultiPanel, PickedPanel } from "./panels";
+import { useWheelToSync } from "./use-wheel-to-sync";
 
 const AFTER_ADD = 260;
 
@@ -59,6 +61,8 @@ export function PcApp() {
   const inventory = useInventory(query);
   const scroll = useCategoryScroll(inventory.shownCategories);
   const { toTop } = scroll;
+  const sync = useListSync();
+  useWheelToSync(scroll.ref, sync);
 
   const adding = add !== undefined;
   const addQuery = add?.query ?? "";
@@ -212,8 +216,7 @@ export function PcApp() {
 
       <main className="relative min-h-0 overflow-hidden">
         <motion.div
-          layoutScroll
-          {...scroll.scroller}
+          layoutRoot
           inert={adding}
           initial={false}
           animate={
@@ -225,56 +228,80 @@ export function PcApp() {
                   transition: { ...spring(0.46), delay: 0.06 },
                 }
           }
-          className="absolute inset-0 overflow-y-auto px-10 pt-6 pb-24"
+          className="absolute inset-0 flex flex-col"
         >
-          {word ? (
-            <p role="status" className="mb-3.5 text-14 text-ink-2">
-              在庫の中で「{word}」を含む {inventory.items.length}品
-            </p>
-          ) : (
-            <div className="mb-6 w-95">
-              <ViewSwitch
-                value={view}
-                buy={inventory.buy}
-                due={inventory.due}
-                onChange={changeView}
-              />
-            </div>
-          )}
-          <PantryList
-            lead
-            items={inventory.items}
-            counts={view === "due" && !word ? undefined : inventory.headCounts}
-            plus={
-              canMark ? { label: "の食材を追加", onPress: openAdd } : undefined
-            }
-          >
-            {(i) => {
-              const marked = multi.includes(i.id);
-              const checked = marked || (buying && !!bought[i.id]);
-              return (
-                <Tile
-                  name={i.name}
-                  icon={i.icon}
-                  state={i.state}
-                  due={i.due}
-                  today={today}
-                  highlight={word}
-                  selected={item?.id === i.id || marked}
-                  bought={buying && !!bought[i.id]}
-                  mark={checked ? "check" : buying ? "ring" : undefined}
-                  toggle={buying}
-                  onMark={canMark ? () => toggleMulti(i.id) : undefined}
-                  onPress={() => {
-                    if (buying) actions.toggleBought(i);
-                    else if (multi.length) toggleMulti(i.id);
-                    else go({ name: "item", id: i.id });
-                  }}
+          <div className="mx-10 shrink-0 border-line-strong border-b pt-6 pb-5">
+            {word ? (
+              <p
+                role="status"
+                className="flex h-10 items-center text-14 text-ink-2"
+              >
+                在庫の中で「{word}」を含む {inventory.items.length}品
+              </p>
+            ) : (
+              <div className="w-95">
+                <ViewSwitch
+                  value={view}
+                  buy={inventory.buy}
+                  due={inventory.due}
+                  onChange={changeView}
                 />
-              );
-            }}
-          </PantryList>
-          {word && <SearchCandidates word={word} className="w-90" />}
+              </div>
+            )}
+          </div>
+          <div className="relative min-h-0 flex-1 overflow-hidden">
+            <SyncStatus sync={sync} pullText="上にスクロールして同期" />
+            <motion.div
+              // 一覧を下げている間も、品の位置を正しく測れるようにする
+              layoutRoot
+              style={{ y: sync.y }}
+              className="absolute inset-0"
+            >
+              <motion.div
+                layoutScroll
+                {...scroll.scroller}
+                className="absolute inset-0 overflow-y-auto px-10 pt-3.5 pb-24"
+              >
+                <PantryList
+                  items={inventory.items}
+                  counts={
+                    view === "due" && !word ? undefined : inventory.headCounts
+                  }
+                  plus={
+                    canMark
+                      ? { label: "の食材を追加", onPress: openAdd }
+                      : undefined
+                  }
+                >
+                  {(i) => {
+                    const marked = multi.includes(i.id);
+                    const checked = marked || (buying && !!bought[i.id]);
+                    return (
+                      <Tile
+                        name={i.name}
+                        icon={i.icon}
+                        state={i.state}
+                        due={i.due}
+                        today={today}
+                        highlight={word}
+                        selected={item?.id === i.id || marked}
+                        bought={buying && !!bought[i.id]}
+                        mark={checked ? "check" : buying ? "ring" : undefined}
+                        toggle={buying}
+                        onMark={canMark ? () => toggleMulti(i.id) : undefined}
+                        onPress={() => {
+                          if (buying) actions.toggleBought(i);
+                          else if (multi.length) toggleMulti(i.id);
+                          else go({ name: "item", id: i.id });
+                        }}
+                      />
+                    );
+                  }}
+                </PantryList>
+                {word && <SearchCandidates word={word} className="w-90" />}
+              </motion.div>
+            </motion.div>
+          </div>
         </motion.div>
 
         <AnimatePresence>

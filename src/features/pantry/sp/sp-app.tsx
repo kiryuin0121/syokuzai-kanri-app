@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
 import { EXIT, SPRING, spring } from "@/lib/springs";
 import { AddButton } from "../components/add-button";
 import { ItemEditor } from "../components/item-editor";
+import { SyncStatus, useListSync } from "../components/list-sync";
 import { PantryList } from "../components/pantry-list";
 import { RegisterForm } from "../components/register-form";
 import { SearchCandidates } from "../components/search-candidates";
@@ -31,9 +32,9 @@ import { useDragSelect } from "../use-drag-select";
 import { useCandidates, useInventory } from "../use-lists";
 import { CategoryPager } from "./category-pager";
 import { CategoryTabs } from "./category-tabs";
-import { PullStatus, usePullToSync } from "./pull-to-sync";
 import { Backdrop, type Behind, Screen, ScreenHeader } from "./screen";
 import { Sheet } from "./sheet";
+import { usePullToSync } from "./use-pull-to-sync";
 
 const find = <N extends LayerName>(layers: Layer[], name: N) =>
   layers.find((l): l is Extract<Layer, { name: N }> => l.name === name);
@@ -137,7 +138,8 @@ function Home({ selected }: { selected?: string }) {
   const toast = useUi((s) => s.toast);
   const inventory = useInventory();
   const scroll = useCategoryScroll(inventory.shownCategories, { tail: true });
-  const pull = usePullToSync(scroll.ref);
+  const sync = useListSync();
+  usePullToSync(scroll.ref, sync);
   const buying = view === "buy";
   const shopping = buying && Object.keys(bought).length > 0;
 
@@ -185,10 +187,10 @@ function Home({ selected }: { selected?: string }) {
         onSelect={scroll.jump}
       />
       <CategoryPager scroll={scroll}>
-        <PullStatus {...pull} />
+        <SyncStatus sync={sync} />
         <motion.main
           layoutScroll
-          style={{ y: pull.y }}
+          style={{ y: sync.y }}
           {...scroll.scroller}
           className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-[max(8rem,var(--tail,0px))]"
         >

@@ -141,3 +141,38 @@ test("一覧の小分類の「＋」から、その分類の候補を開く", as
   ).toBeVisible();
   await shot(page, "pc-plus-list");
 });
+
+test("先頭でさらに上へスクロールすると同期し、続けても通信しない", async ({
+  page,
+}) => {
+  let reads = 0;
+  page.on("request", (r) => {
+    if (r.method() === "GET" && r.url().endsWith("/api/items")) reads++;
+  });
+  const wheelUp = async (times: number) => {
+    for (let n = 0; n < times; n++) {
+      await page.mouse.wheel(0, -100);
+      await page.waitForTimeout(40);
+    }
+  };
+  const sync = async () => {
+    await wheelUp(4);
+    await expect(page.getByText("同期しています")).toBeVisible();
+    await expect(page.getByText("最新の状態です")).toBeVisible();
+    await expect(page.getByText("最新の状態です")).toBeHidden();
+  };
+  await page.mouse.move(600, 500);
+
+  // 少しだけなら、同期せずに元へ戻る
+  await wheelUp(1);
+  await expect(page.getByText("上にスクロールして同期")).toBeVisible();
+  await expect(page.getByText("上にスクロールして同期")).toBeHidden();
+
+  // 読んでから10秒たつのを待つ
+  await page.waitForTimeout(10_500);
+  expect(reads).toBe(0);
+  await sync();
+  expect(reads).toBe(1);
+  await sync();
+  expect(reads).toBe(1);
+});
