@@ -1,5 +1,6 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CATALOG, CATALOG_BY_ID } from "../catalog";
+import { CATALOG, CATALOG_BY_ID, withCatalogIcon } from "../catalog";
 import { dueLabel, isDueSoon, toDay, whenLabel } from "../date";
 import { applyOp, countToBuy, matches, similarCandidate } from "../model";
 import type { Op, Snapshot } from "../schema";
@@ -121,4 +122,17 @@ describe("検索", () => {
 it("候補の id と名前は重ならない", () => {
   expect(new Set(CATALOG.map((c) => c.id)).size).toBe(CATALOG.length);
   expect(new Set(CATALOG.map((c) => c.name)).size).toBe(CATALOG.length);
+});
+
+it("すべての候補に絵のファイルがある", () => {
+  const missing = CATALOG.filter(
+    (c) => !existsSync(`public/icons/${c.icon}.webp`),
+  );
+  expect(missing).toEqual([]);
+});
+
+it("候補の品の絵は目録で決まり、自分で登録した品の絵は変わらない", () => {
+  const icon = null;
+  expect(withCatalogIcon({ candidateId: "renkon", icon }).icon).toBe("renkon");
+  expect(withCatalogIcon({ candidateId: null, icon }).icon).toBeNull();
 });

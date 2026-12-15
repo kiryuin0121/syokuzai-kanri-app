@@ -124,18 +124,11 @@ const SOURCE: [category: string, subcategory: string | null, items: string][] =
     ],
   ];
 
-/** 絵のある食材 */
-export const ICONS =
-  "abura aburaage aibiki aji asari avocado bacon banana broccoli butabara butahiki butakoma butarosu butter cheese chikuwa daikon ebi enoki gobo gohan grapefruit gyoza gyukoma gyunyu hakusai ham horenso iwashi jagaimo kabocha kamaboko karei katsuo ketchup kiwi komatsuna kome kyabetsu kyuri lemon lettuce maguro mayonnaise mentsuyu miso moyashi nasu natto negi ninjin ninniku orange piman pineapple ringo ryokucha saba sake sanma sasami sato satsumaimo sausage shiitake shimeji shio shoga shokupan shoyu spaghetti tai tamago tamanegi tara tebasaki tofu tomato tomatokan tonyu torimomo torimune udon yogurt".split(
-    " ",
-  );
-const iconSet = new Set(ICONS);
-
 export type CatalogItem = {
   id: string;
   name: string;
   reading: string;
-  icon: string | null;
+  icon: string;
   category: string;
   subcategory: string | null;
 };
@@ -148,7 +141,7 @@ export const CATALOG: CatalogItem[] = SOURCE.flatMap(
         id,
         name,
         reading,
-        icon: iconSet.has(id) ? id : null,
+        icon: id,
         category,
         subcategory,
       };
@@ -156,6 +149,19 @@ export const CATALOG: CatalogItem[] = SOURCE.flatMap(
 );
 
 export const CATALOG_BY_ID = new Map(CATALOG.map((c) => [c.id, c]));
+
+/** 登録で選べる絵 */
+export const ICONS = CATALOG.map((c) => c.icon);
+
+/** 候補の品の絵は、保存した値ではなく目録で決める */
+export const withCatalogIcon = <
+  T extends { candidateId: string | null; icon: string | null },
+>(
+  item: T,
+): T => ({
+  ...item,
+  icon: CATALOG_BY_ID.get(item.candidateId ?? "")?.icon ?? item.icon,
+});
 
 /** 大分類の順 */
 export const CATEGORIES = [...new Set(SOURCE.map(([c]) => c))];

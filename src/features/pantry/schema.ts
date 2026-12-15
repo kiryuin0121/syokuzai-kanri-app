@@ -41,7 +41,7 @@ export const snapshotSchema = z.object({
   changes: z.array(changeSchema),
 });
 
-/** 一覧に加える品。候補の品は目録の内容と、自分で登録した品は分類と絵を確かめる */
+/** 一覧に加える品。候補の品は目録の名前と分類を、自分で登録した品は分類と絵を確かめる */
 const newItemSchema = itemSchema
   .omit({ createdAt: true, updatedAt: true })
   .refine(
@@ -53,7 +53,6 @@ const newItemSchema = itemSchema
       return (
         c !== undefined &&
         c.name === v.name &&
-        c.icon === v.icon &&
         c.category === v.category &&
         c.subcategory === v.subcategory
       );

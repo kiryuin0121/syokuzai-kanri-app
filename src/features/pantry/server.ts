@@ -6,7 +6,7 @@ import {
   Prisma,
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { compareItems } from "./catalog";
+import { compareItems, withCatalogIcon } from "./catalog";
 import { RECENT_LIMIT } from "./model";
 import {
   type addSchema,
@@ -21,24 +21,30 @@ import {
 
 type Tx = Prisma.TransactionClient;
 
-const toItem = (r: ItemRow): Item => ({
-  id: r.id,
-  candidateId: r.candidateId,
-  name: r.name,
-  icon: r.icon,
-  category: r.category,
-  subcategory: r.subcategory,
-  state: r.state,
-  due: r.due?.toISOString().slice(0, 10) ?? null,
-  createdAt: r.createdAt.toISOString(),
-  updatedAt: r.updatedAt.toISOString(),
-});
+const toItem = (r: ItemRow): Item =>
+  withCatalogIcon({
+    id: r.id,
+    candidateId: r.candidateId,
+    name: r.name,
+    icon: r.icon,
+    category: r.category,
+    subcategory: r.subcategory,
+    state: r.state,
+    due: r.due?.toISOString().slice(0, 10) ?? null,
+    createdAt: r.createdAt.toISOString(),
+    updatedAt: r.updatedAt.toISOString(),
+  });
+
+const toPastItem = (json: unknown) => {
+  const item = itemSchema.nullable().parse(json);
+  return item && withCatalogIcon(item);
+};
 
 const toChange = (r: ChangeRow): Change => ({
   id: r.id,
   itemId: r.itemId,
-  before: itemSchema.nullable().parse(r.before),
-  after: itemSchema.nullable().parse(r.after),
+  before: toPastItem(r.before),
+  after: toPastItem(r.after),
   bought: r.bought,
   createdAt: r.createdAt.toISOString(),
 });
