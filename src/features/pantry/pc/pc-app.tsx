@@ -66,6 +66,7 @@ export function PcApp() {
 
   const adding = add !== undefined;
   const canMark = view === "all" && !word;
+  const buying = view === "buy" && !word;
   const addQuery = add?.query ?? "";
   const [candidateQuery, setCandidateQuery] = useState(addQuery);
   const candidates = useCandidates(candidateQuery);
@@ -114,14 +115,23 @@ export function PcApp() {
     closeItem();
     ui.toggleMulti(id);
   };
-  useDragSelect(scroll.ref, multi, toggleMulti, canMark && !adding);
+  const toggleBought = (id: string) => {
+    const target = snapshot.items.find((i) => i.id === id);
+    if (target) actions.toggleBought(target);
+  };
+  // 買うものの表示では、なぞった品を続けて「買った」にする
+  useDragSelect(
+    scroll.ref,
+    buying ? Object.keys(bought) : multi,
+    buying ? toggleBought : toggleMulti,
+    (canMark || buying) && !adding,
+  );
   const changeView = (next: View) => {
     closeItem();
     toTop();
     ui.setView(next);
   };
 
-  const buying = view === "buy" && !word;
   const shopping = buying && Object.keys(bought).length > 0;
   const panel = add
     ? "add"

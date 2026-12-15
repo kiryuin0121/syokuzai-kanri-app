@@ -182,6 +182,20 @@ test("スワイプで分類を移り、長押ししてなぞって選ぶ", async
   await expect(button("買うもの(3)")).toBeVisible();
   await expect(button("選択をやめる")).toBeHidden();
 
+  // 買うものの表示では、なぞった品が「買った」になり、もう一度なぞると戻る
+  await button("買うもの(3)").click();
+  await expect(list).toHaveCount(3);
+  await page.waitForTimeout(800);
+  await drag(await at(0), await at(2), 500);
+  await expect(button("買うもの(0)")).toBeVisible();
+  await expect(button(/、買った$/)).toHaveCount(3);
+  await shot(page, "sp-10-buy-drag");
+  await drag(await at(0), await at(2), 500);
+  await expect(button("買うもの(3)")).toBeVisible();
+  await button("すべて").click();
+  await expect(list).toHaveCount(4);
+  await page.waitForTimeout(800);
+
   // 下へなぞっても、引っ張って同期する動きにならない
   const [x, y] = await at(0);
   await drag([x, y], [x, y + 60], 500);

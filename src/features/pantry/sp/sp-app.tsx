@@ -155,7 +155,7 @@ function useMultiItems() {
 }
 
 function Home({ selected }: { selected?: string }) {
-  const { ui, actions, today } = usePantry();
+  const { ui, snapshot, actions, today } = usePantry();
   const view = useUi((s) => s.view);
   const bought = useUi((s) => s.bought);
   const toast = useUi((s) => s.toast);
@@ -168,7 +168,17 @@ function Home({ selected }: { selected?: string }) {
   const multiItems = useMultiItems();
   const multi = multiItems.map((i) => i.id);
   const selecting = multi.length > 0;
-  useDragSelect(scroll.ref, multi, ui.toggleMulti, view === "all");
+  const toggleBought = (id: string) => {
+    const target = snapshot.items.find((i) => i.id === id);
+    if (target) actions.toggleBought(target);
+  };
+  // 買うものの表示では、なぞった品を続けて「買った」にする
+  useDragSelect(
+    scroll.ref,
+    buying ? Object.keys(bought) : multi,
+    buying ? toggleBought : ui.toggleMulti,
+    view === "all" || buying,
+  );
 
   const change = (next: View) => {
     scroll.toTop();

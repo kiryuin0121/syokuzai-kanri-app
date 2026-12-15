@@ -160,8 +160,33 @@ test("Shift を押しながらドラッグして、続けて選ぶ", async ({ pa
   await page.mouse.up();
   await expect(count(3)).toBeVisible();
 
+  // 買うものの表示では、なぞった品が「買った」になり、もう一度なぞると戻る
+  await page.getByRole("radio", { name: "ない", exact: true }).click();
+  await page.getByRole("button", { name: "決定" }).click();
+  await page.getByRole("button", { name: "買うもの(3)" }).click();
+  await expect(list).toHaveCount(3);
+  await page.waitForTimeout(1_000);
+  const sweep = async (hold: number) => {
+    const a = await list.nth(0).boundingBox();
+    const b = await list.nth(2).boundingBox();
+    if (!a || !b) throw new Error("品が見つかりません");
+    await page.mouse.move(a.x + 50, a.y + 60);
+    await page.mouse.down();
+    await page.waitForTimeout(hold);
+    await page.mouse.move(b.x + 50, b.y + 60, { steps: 8 });
+    await page.mouse.up();
+  };
+  await sweep(500);
+  await expect(page.getByRole("button", { name: "買うもの(0)" })).toBeVisible();
+  await page.keyboard.down("Shift");
+  await sweep(0);
+  await page.keyboard.up("Shift");
+  await expect(page.getByRole("button", { name: "買うもの(3)" })).toBeVisible();
+  await page.getByRole("button", { name: "すべて" }).click();
+  await expect(list).toHaveCount(4);
+  await page.waitForTimeout(1_000);
+
   // 短く押した時は、これまでどおり状態の選択を開く
-  await page.getByRole("button", { name: "選択をやめる" }).click();
   await page.mouse.click(first.x + 50, first.y + 60);
   await expect(page.getByRole("button", { name: "選択をやめる" })).toBeHidden();
   await expect(page.getByRole("button", { name: "決定" })).toBeVisible();
