@@ -106,6 +106,8 @@ export function CategoryPager({
 
     const onEnd = (e: TouchEvent) => {
       if (!start || axis !== "x") return;
+      // 払い始めた所の品を、押したことにしない
+      if (e.cancelable) e.preventDefault();
       const speed = dx / Math.max(1, e.timeStamp - start.at);
       start = null;
       const side = dx < 0 ? 1 : -1;

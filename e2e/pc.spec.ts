@@ -113,4 +113,31 @@ test("小分類の「＋」から、その分類で登録する", async ({ page 
   await expect(
     page.getByRole("button", { name: "つるむらさき、ある" }),
   ).toBeVisible();
+
+  // 状態の欄を開いたまま候補を開いても、前に選んだ品は残らない
+  await page.getByRole("button", { name: "つるむらさき、ある" }).click();
+  await page.getByRole("button", { name: "食材を加える" }).click();
+  await expect(
+    page.getByRole("button", { name: "加える", exact: true }),
+  ).toBeDisabled();
+});
+
+test("一覧の小分類の「＋」から、その分類の候補を開く", async ({ page }) => {
+  await page.getByRole("button", { name: "食材を加える" }).click();
+  for (const name of ["鶏もも", "牛乳"]) {
+    await page.getByLabel("候補から探す").fill(name);
+    await page.getByRole("button", { name, exact: true }).click();
+  }
+  await page.getByRole("button", { name: "2品を加える" }).click();
+  await page.getByRole("button", { name: "鶏の食材を追加" }).click();
+  await expect(
+    page.getByRole("button", { name: "鶏むね", exact: true }),
+  ).toBeInViewport();
+  await shot(page, "pc-plus");
+  await page.getByRole("button", { name: "鶏むね", exact: true }).click();
+  await page.getByRole("button", { name: "1品を加える" }).click();
+  await expect(
+    page.getByRole("button", { name: "鶏むね、ある" }),
+  ).toBeVisible();
+  await shot(page, "pc-plus-list");
 });

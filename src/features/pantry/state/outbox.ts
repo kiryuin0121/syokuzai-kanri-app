@@ -12,6 +12,9 @@ type OutboxState = {
   status: "idle" | "syncing" | "failed";
 };
 
+/** 在庫を読んでからこの間は、引っ張っても読み直さない */
+const FRESH_MS = 10_000;
+
 const storageKey = (userId: string) => `pantry-outbox:${userId}`;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -103,6 +106,15 @@ export function createOutbox(userId: string, client: QueryClient) {
     },
     /** たまった操作を送り、最新の在庫を読み直す */
     sync: () => run(true),
+    /** 引っ張った時の同期。読んだばかりで、送る操作もなければ、通信せずに済ませる */
+    async refresh() {
+      const { ops, status } = store.getState();
+      const at = client.getQueryState(PANTRY_KEY)?.dataUpdatedAt ?? 0;
+      const age = Date.now() - at;
+      const fresh = age >= 0 && age < FRESH_MS;
+      if (fresh && !ops.length && status === "idle") return true;
+      return run(true);
+    },
     clear() {
       store.setState({ ops: [], status: "idle" });
       store.persist.clearStorage();

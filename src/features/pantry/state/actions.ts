@@ -8,7 +8,7 @@ import {
   STATE_LABEL,
 } from "../schema";
 import { type Outbox, PANTRY_KEY } from "./outbox";
-import type { Ui } from "./ui";
+import type { Draft, Ui } from "./ui";
 
 const uuid = () => crypto.randomUUID();
 /** 同じ時刻の記録は id の順に並ぶので、並べ替えておいて品の順と合わせる */
@@ -57,6 +57,35 @@ export function createActions(outbox: Outbox, ui: Ui, client: QueryClient) {
     outbox.push({ opId: uuid(), type: "undo", changeIds });
   }
 
+  function add(picks: string[], drafts: Draft[]) {
+    const taken = new Set(current().items.map((i) => i.candidateId));
+    const items = picks.flatMap((key) => {
+      const draft = drafts.find((d) => d.id === key);
+      if (draft) {
+        const { createdAt: _, ...item } = draft;
+        return item;
+      }
+      const c = CATALOG_BY_ID.get(key);
+      if (!c || taken.has(key)) return [];
+      const { id, reading: _, ...rest } = c;
+      return {
+        ...rest,
+        id: uuid(),
+        candidateId: id,
+        state: "aru" as const,
+        due: null,
+      };
+    });
+    if (!items.length) return;
+    outbox.push({
+      opId: uuid(),
+      type: "add",
+      items,
+      changeIds: uuids(items),
+      at: nowIso(),
+    });
+  }
+
   return {
     /** 状態の選択の「決定」。何も変えていなければ、何もしない */
     saveItem(item: Item, state: ItemState, due: string | null) {
@@ -100,35 +129,10 @@ export function createActions(outbox: Outbox, ui: Ui, client: QueryClient) {
       });
       ui.showToast(`${item.name}を一覧から外しました`, changeIds);
     },
-    /** 候補の画面で選んだ品を、一覧に加える */
-    addPicked() {
+    /** 候補の画面で選んだ品を、delay ミリ秒後に一覧へ加える。選んだ品は、呼んだ時に決まる */
+    addPicked(delay: number) {
       const { picks, drafts } = ui.store.getState();
-      const taken = new Set(current().items.map((i) => i.candidateId));
-      const items = picks.flatMap((key) => {
-        const draft = drafts.find((d) => d.id === key);
-        if (draft) {
-          const { createdAt: _, ...item } = draft;
-          return item;
-        }
-        const c = CATALOG_BY_ID.get(key);
-        if (!c || taken.has(key)) return [];
-        const { id, reading: _, ...rest } = c;
-        return {
-          ...rest,
-          id: uuid(),
-          candidateId: id,
-          state: "aru" as const,
-          due: null,
-        };
-      });
-      if (!items.length) return;
-      outbox.push({
-        opId: uuid(),
-        type: "add",
-        items,
-        changeIds: uuids(items),
-        at: nowIso(),
-      });
+      setTimeout(() => add(picks, drafts), delay);
     },
     undoToast() {
       const { toast } = ui.store.getState();

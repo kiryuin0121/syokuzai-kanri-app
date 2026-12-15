@@ -31,6 +31,7 @@ import { useDragSelect } from "../use-drag-select";
 import { useCandidates, useInventory } from "../use-lists";
 import { CategoryPager } from "./category-pager";
 import { CategoryTabs } from "./category-tabs";
+import { PullStatus, usePullToSync } from "./pull-to-sync";
 import { Backdrop, type Behind, Screen, ScreenHeader } from "./screen";
 import { Sheet } from "./sheet";
 
@@ -64,12 +65,12 @@ export function SpApp() {
       <AnimatePresence>
         {add && (
           <Screen
-            key="add"
+            key={`add-${add.id}`}
             from="cover"
             label="食材を加える"
             behind={register ? "push" : null}
           >
-            <AddScreen query={add.query} />
+            <AddScreen query={add.query} place={add.place} />
           </Screen>
         )}
         {register && (
@@ -136,6 +137,7 @@ function Home({ selected }: { selected?: string }) {
   const toast = useUi((s) => s.toast);
   const inventory = useInventory();
   const scroll = useCategoryScroll(inventory.shownCategories, { tail: true });
+  const pull = usePullToSync(scroll.ref);
   const buying = view === "buy";
   const shopping = buying && Object.keys(bought).length > 0;
 
@@ -176,19 +178,32 @@ function Home({ selected }: { selected?: string }) {
       </div>
       <CategoryTabs
         id="home"
+        // 一覧の分類の見出しと同じ大きさ
+        tabClassName="text-17"
         categories={inventory.shownCategories}
         current={scroll.current}
         onSelect={scroll.jump}
       />
       <CategoryPager scroll={scroll}>
+        <PullStatus {...pull} />
         <motion.main
           layoutScroll
+          style={{ y: pull.y }}
           {...scroll.scroller}
           className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-[max(8rem,var(--tail,0px))]"
         >
           <PantryList
             items={inventory.items}
             counts={view === "due" ? undefined : inventory.headCounts}
+            plus={
+              view === "all"
+                ? {
+                    label: "の食材を追加",
+                    onPress: (place) =>
+                      ui.open({ name: "add", query: "", place }),
+                  }
+                : undefined
+            }
           >
             {(item) => (
               <Tile
@@ -341,18 +356,27 @@ function Search() {
   );
 }
 
-function AddScreen({ query: initial }: { query: string }) {
+function AddScreen({
+  query: initial,
+  place,
+}: {
+  query: string;
+  place?: string;
+}) {
   const { ui, actions, today } = usePantry();
   const layers = useUi((s) => s.layers);
   const [query, setQuery] = useState(initial);
   const c = useCandidates(query);
   const scroll = useCategoryScroll(c.categories, { tail: true });
-  const { toTop } = scroll;
+  const { toTop, showPlace } = scroll;
   const keys = c.picked.map((p) => p.key);
   useDragSelect(scroll.ref, keys, ui.togglePick);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 語を変えたら、先頭から見せる
-  useLayoutEffect(toTop, [query]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 開いた時と、語を変えた時だけ動かす
+  useLayoutEffect(
+    () => (place && !query ? showPlace(place) : toTop()),
+    [query],
+  );
 
   return (
     <div className="flex h-full flex-col">
@@ -392,10 +416,13 @@ function AddScreen({ query: initial }: { query: string }) {
           <PantryList
             items={c.items}
             notes={c.notes}
-            onRegister={
+            plus={
               query.trim()
                 ? undefined
-                : (place) => ui.open({ name: "register", place })
+                : {
+                    label: "に食材を登録",
+                    onPress: (place) => ui.open({ name: "register", place }),
+                  }
             }
           >
             {(item) => {
@@ -442,7 +469,7 @@ function AddScreen({ query: initial }: { query: string }) {
           className="mt-0.5 w-full"
           onClick={() => {
             ui.close(layers.length);
-            setTimeout(actions.addPicked, AFTER_COVER);
+            actions.addPicked(AFTER_COVER);
           }}
         />
       </div>

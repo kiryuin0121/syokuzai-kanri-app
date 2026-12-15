@@ -13,8 +13,14 @@ export async function signUp(
   await page.getByRole("tab", { name: "新規登録" }).click();
   await page.getByLabel("メールアドレス").fill(email);
   await page.getByLabel("パスワード", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "登録する" }).click();
-  await expect(page).toHaveURL("/");
+  const submit = page.getByRole("button", { name: "登録する" });
+  const limited = page.getByText("試した回数が多すぎます");
+  await submit.click();
+  // 続けて登録すると回数の制限に当たるので、待ってから押し直す
+  await expect(async () => {
+    if (await limited.isVisible()) await submit.click();
+    await expect(page).toHaveURL("/", { timeout: 5_000 });
+  }).toPass({ intervals: [6_000], timeout: 40_000 });
 }
 
 /** 新しいアカウントで始め、終わったらアカウントごと消す */

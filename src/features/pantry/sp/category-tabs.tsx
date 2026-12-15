@@ -11,11 +11,13 @@ export function CategoryTabs({
   categories,
   current,
   onSelect,
+  tabClassName,
 }: {
   id: string;
   categories: string[];
   current: string | undefined;
   onSelect: (category: string) => void;
+  tabClassName?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -61,6 +63,7 @@ export function CategoryTabs({
               className={cn(
                 "relative h-full shrink-0 whitespace-nowrap text-15 transition-colors duration-200 before:absolute before:-inset-x-2.75 before:inset-y-0 focus-visible:-outline-offset-4",
                 on ? "font-bold text-ink" : "text-ink-2",
+                tabClassName,
               )}
             >
               {c}

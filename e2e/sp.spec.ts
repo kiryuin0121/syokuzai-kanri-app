@@ -140,3 +140,61 @@ test("スワイプで分類を移り、長押ししてなぞって選ぶ", async
   await drag(await center(0), await center(3), 500);
   await expect(add.getByRole("button", { name: "4品を加える" })).toBeVisible();
 });
+
+test("一覧を下へ引っ張ると同期し、続けて引いても通信しない", async ({
+  page,
+}) => {
+  let reads = 0;
+  page.on("request", (r) => {
+    if (r.method() === "GET" && r.url().endsWith("/api/items")) reads++;
+  });
+  const cdp = await page.context().newCDPSession(page);
+  const pull = async () => {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: 180, y: 250 }],
+    });
+    for (let n = 1; n <= 12; n++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: 180, y: 250 + n * 15 }],
+      });
+      await page.waitForTimeout(16);
+    }
+    await expect(page.getByText("指を離すと同期します")).toBeVisible();
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await expect(page.getByText("同期しています")).toBeVisible();
+    await expect(page.getByText("最新の状態です")).toBeVisible();
+    await expect(page.getByText("最新の状態です")).toBeHidden();
+  };
+
+  // 読んでから10秒たつのを待つ
+  await page.waitForTimeout(10_500);
+  await pull();
+  expect(reads).toBe(1);
+  await pull();
+  expect(reads).toBe(1);
+});
+
+test("一覧の小分類の「＋」から、その分類の候補を開く", async ({ page }) => {
+  await page.getByRole("button", { name: "食材を加える" }).click();
+  for (const name of ["鶏もも", "牛乳"]) {
+    await page.getByLabel("候補から探す").fill(name);
+    await page.getByRole("button", { name, exact: true }).click();
+  }
+  await page.getByRole("button", { name: "2品を加える" }).click();
+  await page.getByRole("button", { name: "鶏の食材を追加" }).click();
+  await expect(
+    page.getByRole("button", { name: "鶏むね", exact: true }),
+  ).toBeInViewport();
+  await shot(page, "sp-plus");
+  await page.getByRole("button", { name: "鶏むね", exact: true }).click();
+  await page.getByRole("button", { name: "1品を加える" }).click();
+  await expect(
+    page.getByRole("button", { name: "鶏むね、ある" }),
+  ).toBeVisible();
+  await shot(page, "sp-plus-list");
+});

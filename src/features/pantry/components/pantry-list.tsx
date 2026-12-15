@@ -20,7 +20,7 @@ export function PantryList<T extends Entry>({
   counts,
   notes,
   lead,
-  onRegister,
+  plus,
   children,
 }: {
   items: T[];
@@ -29,8 +29,8 @@ export function PantryList<T extends Entry>({
   notes?: Map<string, string>;
   /** 最初の分類の上にも区切りの線を引く */
   lead?: boolean;
-  /** 渡すと、小分類ごとの最後に、その分類で登録する「＋」を置く */
-  onRegister?: (place: string) => void;
+  /** 渡すと、小分類ごとの最後に「＋」を置く。label は、分類の名前に続く読み上げの文 */
+  plus?: { label: string; onPress: (place: string) => void };
   children: (item: T) => ReactNode;
 }) {
   return (
@@ -76,6 +76,10 @@ export function PantryList<T extends Entry>({
                   {section.groups.map((group) => (
                     <motion.div
                       key={group.subcategory ?? ""}
+                      data-place={placeKey({
+                        category: section.category,
+                        subcategory: group.subcategory,
+                      })}
                       layout="position"
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
@@ -113,19 +117,21 @@ export function PantryList<T extends Entry>({
                               {children(item)}
                             </motion.li>
                           ))}
-                          {onRegister && (
+                          {plus && (
                             <motion.li
-                              key="register"
+                              key="plus"
                               layout="position"
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
                               exit={{ opacity: 0, transition: EXIT }}
                               transition={SPRING.move}
                               className="min-w-0"
                             >
                               <motion.button
                                 type="button"
-                                aria-label={`${group.subcategory ?? section.category}に食材を登録`}
+                                aria-label={`${group.subcategory ?? section.category}${plus.label}`}
                                 onClick={() =>
-                                  onRegister(
+                                  plus.onPress(
                                     placeKey({
                                       category: section.category,
                                       subcategory: group.subcategory,

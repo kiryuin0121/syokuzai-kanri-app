@@ -7,7 +7,8 @@ export type View = "all" | "buy" | "due";
 export type Layer =
   | { name: "item"; id: string }
   | { name: "search" }
-  | { name: "add"; query: string }
+  /** place は、はじめに見せる分類（placeKey の値）。id は、開くたびに変わる */
+  | { name: "add"; query: string; place?: string; id?: string }
   /** place は、はじめに選んでおく分類（placeKey の値） */
   | { name: "register"; place?: string }
   | { name: "settings" }
@@ -62,6 +63,13 @@ export function createUi() {
     );
   };
 
+  /** 候補の画面は、前に選んだ品を消し、閉じていく途中の画面も使い回さずに開く */
+  const prepare = (layer: Layer): Layer => {
+    if (layer.name !== "add") return layer;
+    set({ picks: [], drafts: [] });
+    return { ...layer, id: crypto.randomUUID() };
+  };
+
   const toggle = (list: string[], id: string) =>
     list.includes(id) ? list.filter((v) => v !== id) : [...list, id];
 
@@ -86,12 +94,11 @@ export function createUi() {
       };
     },
     open(layer: Layer) {
-      if (layer.name === "add") set({ picks: [], drafts: [] });
-      write([...get().layers, layer], "pushState");
+      write([...get().layers, prepare(layer)], "pushState");
     },
     /** いちばん上の画面を、別の画面に置き換える */
     replace(layer: Layer) {
-      write([...get().layers.slice(0, -1), layer], "replaceState");
+      write([...get().layers.slice(0, -1), prepare(layer)], "replaceState");
     },
     close(count = 1) {
       const { layers } = get();

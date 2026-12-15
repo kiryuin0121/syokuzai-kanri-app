@@ -65,7 +65,8 @@ export function PcApp() {
   const [candidateQuery, setCandidateQuery] = useState(addQuery);
   const candidates = useCandidates(candidateQuery);
   const addScroll = useCategoryScroll(candidates.categories);
-  const addToTop = addScroll.toTop;
+  const { toTop: addToTop, showPlace } = addScroll;
+  const place = add?.place;
   useDragSelect(
     addScroll.ref,
     candidates.picked.map((p) => p.key),
@@ -77,8 +78,11 @@ export function PcApp() {
   useLayoutEffect(() => setCandidateQuery(addQuery), [addQuery, adding]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: 語を変えたら、先頭から見せる
   useLayoutEffect(toTop, [word]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 語を変えたら、先頭から見せる
-  useLayoutEffect(addToTop, [candidateQuery]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 開いた時と、語を変えた時だけ動かす
+  useLayoutEffect(
+    () => (place && !candidateQuery ? showPlace(place) : addToTop()),
+    [candidateQuery, place],
+  );
 
   // Esc で、保存せずに状態の選択を閉じる
   const editing = layers.at(-1)?.name === "item";
@@ -94,6 +98,10 @@ export function PcApp() {
   /** 状態の選択を開いている時は、それと入れ替える */
   const go = (layer: Parameters<typeof ui.open>[0]) =>
     itemLayer ? ui.replace(layer) : ui.open(layer);
+  const openAdd = (place?: string) => {
+    ui.clearMulti();
+    go({ name: "add", query: "", place });
+  };
   const closeItem = () => {
     if (itemLayer) ui.close();
   };
@@ -237,6 +245,9 @@ export function PcApp() {
             lead
             items={inventory.items}
             counts={view === "due" && !word ? undefined : inventory.headCounts}
+            plus={
+              canMark ? { label: "の食材を追加", onPress: openAdd } : undefined
+            }
           >
             {(i) => {
               const marked = multi.includes(i.id);
@@ -286,10 +297,14 @@ export function PcApp() {
                 lead
                 items={candidates.items}
                 notes={candidates.notes}
-                onRegister={
+                plus={
                   candidateQuery.trim()
                     ? undefined
-                    : (place) => ui.open({ name: "register", place })
+                    : {
+                        label: "に食材を登録",
+                        onPress: (place) =>
+                          ui.open({ name: "register", place }),
+                      }
                 }
               >
                 {(c) => {
@@ -381,7 +396,7 @@ export function PcApp() {
                   onClick={() => {
                     ui.setQuery("");
                     ui.close();
-                    setTimeout(actions.addPicked, AFTER_ADD);
+                    actions.addPicked(AFTER_ADD);
                   }}
                 />
               </div>
@@ -391,10 +406,7 @@ export function PcApp() {
               // 右の欄で操作している間は、そちらの「決定」を主にする
               variant={panel === "empty" ? "main" : "sub"}
               className="w-full gap-2.5"
-              onClick={() => {
-                ui.clearMulti();
-                go({ name: "add", query: "" });
-              }}
+              onClick={() => openAdd()}
             >
               <PlusIcon />
               食材を加える
