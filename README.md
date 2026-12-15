@@ -102,6 +102,6 @@ src/
 
 ## 公開
 
-Vercel に公開します。本番へのビルドの時に、マイグレーションが自動で当たります（`scripts/vercel-build.mjs`）。
+`main` に push すると、Vercel が本番に公開します。ほかのブランチはプレビューになります。本番へのビルドの時に、マイグレーションが自動で当たります（`scripts/vercel-build.mjs`）。
 
 必要な環境変数は `DATABASE_URL`、`DATABASE_URL_UNPOOLED`、`BETTER_AUTH_SECRET` です。プレビュー環境も本番と同じ DB につながります。
