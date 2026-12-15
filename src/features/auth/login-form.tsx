@@ -5,6 +5,7 @@ import { MotionConfig, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { AppQr } from "@/components/ui/app-qr";
 import { Button } from "@/components/ui/button";
 import { bareInput, FieldError, fieldBox, Label } from "@/components/ui/field";
 import { APP_NAME } from "@/lib/app";
@@ -167,6 +168,12 @@ export function LoginForm() {
             <FieldError>{errors.root?.message}</FieldError>
           </form>
         </motion.div>
+        <div className="fixed right-8 bottom-8 hidden items-center gap-4 pc:flex">
+          <p className="text-13 text-ink-2">スマホで開く</p>
+          <div className="rounded-tile border border-line bg-white p-3">
+            <AppQr className="size-24" />
+          </div>
+        </div>
       </main>
     </MotionConfig>
   );

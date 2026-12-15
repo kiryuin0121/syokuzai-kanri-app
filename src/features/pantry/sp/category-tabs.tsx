@@ -41,11 +41,11 @@ export function CategoryTabs({
   return (
     <nav
       aria-label="分類"
-      className="relative h-11.25 shrink-0 border-line border-b"
+      className="relative tap-h-11 box-content shrink-0 border-line border-b"
     >
       <div
         ref={ref}
-        className="no-scrollbar relative flex h-11.25 gap-5.5 overflow-x-auto pr-16 pl-4"
+        className="no-scrollbar relative flex tap-h-11 gap-5.5 overflow-x-auto pr-16 pl-4"
       >
         {categories.map((c) => {
           const on = c === current;

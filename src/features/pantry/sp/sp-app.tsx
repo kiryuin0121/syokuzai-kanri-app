@@ -74,7 +74,7 @@ export function SpApp() {
         )}
         {register && (
           <Screen key="register" from="push" label="候補にない食材を登録">
-            <RegisterScreen />
+            <RegisterScreen place={register.place} />
           </Screen>
         )}
         {settings && (
@@ -146,23 +146,24 @@ function Home({ selected }: { selected?: string }) {
 
   return (
     <div className="absolute inset-0 flex flex-col bg-white pt-[env(safe-area-inset-top)]">
-      <header className="flex h-13 shrink-0 items-center pr-1.5 pl-4">
+      <header className="flex h-[max(3.5rem,54px)] shrink-0 items-center pr-1 pl-4">
         <h1 className="whitespace-nowrap font-bold text-19">{APP_NAME}</h1>
         <div className="ml-2.5">
           <SyncAlert />
         </div>
         <IconButton
-          className="ml-auto"
+          className="ml-auto size-[max(3.125rem,48px)]"
           aria-label="在庫を探す"
           onClick={() => ui.open({ name: "search" })}
         >
-          <SearchIcon />
+          <SearchIcon className="size-[max(1.5rem,24px)]" />
         </IconButton>
         <IconButton
+          className="size-[max(3.125rem,48px)]"
           aria-label="設定"
           onClick={() => ui.open({ name: "settings" })}
         >
-          <GearIcon />
+          <GearIcon className="size-[max(1.625rem,26px)]" />
         </IconButton>
       </header>
       <div className="shrink-0 px-4 pt-0.5">
@@ -242,7 +243,7 @@ function Home({ selected }: { selected?: string }) {
             onClick={() => ui.open({ name: "add", query: "" })}
             whileTap={{ scale: 0.93 }}
             transition={SPRING.press}
-            className="pointer-events-auto flex size-14 shrink-0 items-center justify-center rounded-full border-[1.5px] border-control bg-white"
+            className="pointer-events-auto flex size-14 shrink-0 items-center justify-center rounded-full bg-ink text-white"
           >
             <PlusIcon />
           </motion.button>
@@ -307,7 +308,7 @@ function Search() {
           animate={{ x: 0, opacity: 1 }}
           transition={SPRING.move}
           onClick={() => ui.close()}
-          className="-my-0.5 -mr-2 h-11 shrink-0 px-2 text-15"
+          className="-my-0.5 -mr-2 tap-h-11 shrink-0 px-2 text-15"
         >
           キャンセル
         </motion.button>
@@ -388,7 +389,15 @@ function AddScreen({ query: initial }: { query: string }) {
           {...scroll.scroller}
           className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-[max(1.5rem,var(--tail,0px))]"
         >
-          <PantryList items={c.items} notes={c.notes}>
+          <PantryList
+            items={c.items}
+            notes={c.notes}
+            onRegister={
+              query.trim()
+                ? undefined
+                : (place) => ui.open({ name: "register", place })
+            }
+          >
             {(item) => {
               const on = keys.includes(item.key);
               return (
@@ -412,39 +421,36 @@ function AddScreen({ query: initial }: { query: string }) {
           )}
         </motion.div>
       </CategoryPager>
-      <div className="shrink-0 border-line-bar border-t bg-white px-4 pt-3 pb-safe-16">
-        <div className="mb-2.5 flex items-baseline gap-2.5" aria-live="polite">
-          <p className="min-w-0 truncate font-bold text-14">
+      <div className="shrink-0 border-line-bar border-t bg-white px-4 pt-1 pb-safe-16">
+        <div className="flex items-center justify-between gap-4">
+          <p aria-live="polite" className="min-w-0 truncate font-bold text-14">
             {c.picked
               .slice(0, 2)
               .map((p) => p.name)
               .join("、")}
             {c.picked.length > 2 && ` ほか${c.picked.length - 2}品`}
           </p>
-          <p className="shrink-0 text-13 text-ink-2">
-            {c.allAru ? "「ある」で加わります" : "\u00a0"}
-          </p>
+          <TextButton
+            className="tap-h-12 -mr-4 shrink-0 px-4 text-14 after:hidden"
+            onClick={() => ui.open({ name: "register" })}
+          >
+            候補にない食材を登録
+          </TextButton>
         </div>
         <AddButton
           count={c.picked.length}
-          className="w-full"
+          className="mt-0.5 w-full"
           onClick={() => {
             ui.close(layers.length);
             setTimeout(actions.addPicked, AFTER_COVER);
           }}
         />
-        <TextButton
-          className="mt-3 text-14"
-          onClick={() => ui.open({ name: "register" })}
-        >
-          候補にない食材を登録
-        </TextButton>
       </div>
     </div>
   );
 }
 
-function RegisterScreen() {
+function RegisterScreen({ place }: { place?: string }) {
   const { ui } = usePantry();
   return (
     <div className="flex h-full flex-col">
@@ -454,7 +460,7 @@ function RegisterScreen() {
         onBack={() => ui.close()}
       />
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6">
-        <RegisterForm id="register-sp" />
+        <RegisterForm id="register-sp" place={place} />
       </div>
       <div className="flex shrink-0 justify-end px-4 pt-3 pb-safe-34">
         <Button type="submit" form="register-sp" className="w-50">

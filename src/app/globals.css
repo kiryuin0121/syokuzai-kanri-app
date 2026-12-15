@@ -107,6 +107,11 @@
   }
 }
 
+/* 画面が小さくても、指で押しやすい大きさ（44px）を下回らない高さ。tap-h-12 は、基準の画面で 48px */
+@utility tap-h-* {
+  height: max(--value(integer) * 0.25rem, 44px);
+}
+
 /* 横の一覧の、スクロールバーを出さない */
 @utility no-scrollbar {
   scrollbar-width: none;

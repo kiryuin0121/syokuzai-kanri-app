@@ -59,8 +59,15 @@ test("食材を加え、状態を変え、買って、元に戻す", async ({ pa
   await expect(tile("ビーツ、ある")).toBeVisible();
 
   // 読み込み直しても残っている
-  await page.waitForResponse((r) => r.url().includes("/api/") && r.ok());
-  await page.waitForTimeout(1500);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Object.entries(localStorage)
+          .filter(([key]) => key.startsWith("pantry-outbox:"))
+          .every(([, value]) => JSON.parse(value).state.ops.length === 0),
+      ),
+    )
+    .toBe(true);
   await page.reload();
   await expect(tile(/^にんじん、ない、期限/)).toBeVisible();
   await expect(tile("ビーツ、ある")).toBeVisible();
@@ -124,6 +131,12 @@ test("スワイプで分類を移り、長押ししてなぞって選ぶ", async
     if (!box) throw new Error("品が見つかりません");
     return [box.x + box.width / 2, box.y + box.height / 2];
   };
+  await add.getByRole("button", { name: "に食材を登録" }).first().click();
+  const register = page.getByRole("dialog", { name: "候補にない食材を登録" });
+  await expect(register.getByLabel("分類")).not.toHaveValue("");
+  await page.goBack();
+  await expect(register).toBeHidden();
+
   await drag(await center(0), await center(3), 500);
   await expect(add.getByRole("button", { name: "4品を加える" })).toBeVisible();
 });

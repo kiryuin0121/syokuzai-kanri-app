@@ -99,11 +99,11 @@ export function ScreenHeader({
 }) {
   return (
     <header className="relative shrink-0 border-line border-b pt-[env(safe-area-inset-top)]">
-      <div className="relative flex h-12 items-center justify-center">
+      <div className="relative flex h-[max(3.25rem,50px)] items-center justify-center">
         <button
           type="button"
           onClick={onBack}
-          className="absolute top-0.5 left-1.5 flex h-11 items-center gap-1.5 px-2.5 text-15"
+          className="absolute inset-y-0 left-1.5 flex items-center gap-1.5 px-2.5 text-15"
         >
           {close ? <CloseIcon /> : <BackIcon />}
           {back}

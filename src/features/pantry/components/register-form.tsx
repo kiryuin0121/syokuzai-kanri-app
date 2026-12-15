@@ -28,7 +28,16 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 
 /** 候補にない食材の登録。登録した品は、選んだ品に入れて候補の画面へ戻る */
-export function RegisterForm({ id, pc }: { id: string; pc?: boolean }) {
+export function RegisterForm({
+  id,
+  place: initialPlace = "",
+  pc,
+}: {
+  id: string;
+  /** はじめに選んでおく分類（placeKey の値） */
+  place?: string;
+  pc?: boolean;
+}) {
   const { ui, snapshot } = usePantry();
   const {
     control,
@@ -38,7 +47,13 @@ export function RegisterForm({ id, pc }: { id: string; pc?: boolean }) {
     formState: { errors },
   } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", place: "", icon: null, state: "aru", due: null },
+    defaultValues: {
+      name: "",
+      place: initialPlace,
+      icon: null,
+      state: "aru",
+      due: null,
+    },
   });
   const name = useWatch({ control, name: "name" });
   const icon = useWatch({ control, name: "icon" });
@@ -165,7 +180,7 @@ export function RegisterForm({ id, pc }: { id: string; pc?: boolean }) {
             transition={SPRING.move}
             className="overflow-hidden"
           >
-            <ul className="mt-2.5 grid max-h-46 grid-cols-[repeat(auto-fill,minmax(52px,1fr))] gap-1.5 overflow-y-auto overscroll-contain rounded-input border border-line p-2">
+            <ul className="mt-2.5 grid max-h-46 grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] gap-1.5 overflow-y-auto overscroll-contain rounded-input border border-line p-2">
               {[null, ...ICONS].map((v) => (
                 <li key={v ?? "initial"}>
                   <button

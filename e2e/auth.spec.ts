@@ -16,6 +16,7 @@ base("登録・ログアウト・ログイン・アカウントの削除", async
   await shot(page, `${info.project.name}-settings`);
   await settings.getByRole("button", { name: "ログアウト" }).click();
   await expect(page).toHaveURL(/\/login$/);
+  await page.waitForLoadState("networkidle");
 
   await page.getByLabel("メールアドレス").fill(account.email);
   await page.getByLabel("パスワード", { exact: true }).fill("wrong-password");
@@ -33,6 +34,7 @@ base("登録・ログアウト・ログイン・アカウントの削除", async
   await shot(page, `${info.project.name}-delete`);
   await page.getByRole("button", { name: "削除する" }).click();
   await expect(page).toHaveURL(/\/login$/);
+  await page.waitForLoadState("networkidle");
 
   await page.getByLabel("メールアドレス").fill(account.email);
   await page.getByLabel("パスワード", { exact: true }).fill(account.password);

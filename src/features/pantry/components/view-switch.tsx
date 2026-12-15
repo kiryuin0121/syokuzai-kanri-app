@@ -82,7 +82,7 @@ export function ViewSwitch({
     <div
       role="group"
       aria-label="表示の切り替え"
-      className="h-10 rounded-option border-[1.5px] border-control bg-white"
+      className="tap-h-11 pc:h-10 rounded-option border-[1.5px] border-control bg-white"
     >
       <div
         ref={box}

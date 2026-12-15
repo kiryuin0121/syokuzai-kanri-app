@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button, Spinner, TextButton } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
+import { NextIcon } from "@/components/ui/icons";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
 import { syncedLabel } from "../date";
@@ -23,9 +24,12 @@ function useLeave() {
 
 export function SettingsBody({
   pc,
+  onQr,
   onDelete,
 }: {
   pc?: boolean;
+  /** 渡すと、QR コードの行を出す */
+  onQr?: () => void;
   onDelete: () => void;
 }) {
   const { email, outbox, syncedAt, now } = usePantry();
@@ -66,6 +70,19 @@ export function SettingsBody({
           )}
         </span>
       </button>
+      {onQr && (
+        <>
+          <h3 className={heading}>スマホで開く</h3>
+          <button
+            type="button"
+            onClick={onQr}
+            className={cn(row, "transition-colors hover:bg-side")}
+          >
+            QRコードを表示
+            <NextIcon className="text-ink-2" />
+          </button>
+        </>
+      )}
       <Button
         className={cn("w-full", pc ? "mt-7" : "mt-8")}
         busy={leaving}

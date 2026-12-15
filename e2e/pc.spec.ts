@@ -74,9 +74,6 @@ test("通信できない間の変更は、つながった後に送る", async ({
 });
 
 test("Shift を押しながらドラッグして、続けて選ぶ", async ({ page }) => {
-  await expect(
-    page.locator("svg title", { hasText: "スマホで開く" }),
-  ).toBeAttached();
   await page.getByRole("button", { name: "食材を加える" }).click();
   await page.waitForTimeout(800);
   const tiles = page.locator("main [data-key]");
@@ -90,4 +87,30 @@ test("Shift を押しながらドラッグして、続けて選ぶ", async ({ pa
   await page.mouse.up();
   await page.keyboard.up("Shift");
   await expect(page.getByRole("button", { name: "4品を加える" })).toBeVisible();
+});
+
+test("設定から QR コードを開き、閉じると設定に戻る", async ({ page }) => {
+  await page.getByRole("button", { name: "設定" }).click();
+  await page.getByRole("button", { name: "QRコードを表示" }).click();
+  const dialog = page.getByRole("dialog", { name: "スマホで開く" });
+  await expect(dialog.locator("svg title")).toBeAttached();
+  await shot(page, "pc-9-qr");
+  await dialog.getByRole("button", { name: "閉じる" }).click();
+  await expect(page.getByRole("dialog", { name: "設定" })).toBeVisible();
+});
+
+test("小分類の「＋」から、その分類で登録する", async ({ page }) => {
+  await page.getByRole("button", { name: "食材を加える" }).click();
+  await page.getByRole("button", { name: "葉ものに食材を登録" }).click();
+  const register = page.getByRole("dialog", { name: "候補にない食材を登録" });
+  await expect(register.getByLabel("分類")).toHaveValue("野菜\n葉もの");
+  await shot(page, "pc-10-register");
+  await register.getByLabel("名前", { exact: true }).fill("つるむらさき");
+  await register.getByRole("button", { name: "登録して選ぶ" }).click();
+  await expect(register).toBeHidden();
+  await shot(page, "pc-11-registered");
+  await page.getByRole("button", { name: "1品を加える" }).click();
+  await expect(
+    page.getByRole("button", { name: "つるむらさき、ある" }),
+  ).toBeVisible();
 });

@@ -8,8 +8,10 @@ export type Layer =
   | { name: "item"; id: string }
   | { name: "search" }
   | { name: "add"; query: string }
-  | { name: "register" }
+  /** place は、はじめに選んでおく分類（placeKey の値） */
+  | { name: "register"; place?: string }
   | { name: "settings" }
+  | { name: "qr" }
   | { name: "delete" };
 
 export type LayerName = Layer["name"];

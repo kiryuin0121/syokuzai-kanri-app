@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useState } from "react";
+import { AppQr } from "@/components/ui/app-qr";
 import { Button } from "@/components/ui/button";
 import { bareInput, fieldBox } from "@/components/ui/field";
 import {
@@ -35,7 +36,6 @@ import { useDragSelect } from "../use-drag-select";
 import { useCandidates, useInventory } from "../use-lists";
 import { CategoryRows } from "./category-rows";
 import { Dialog } from "./dialog";
-import { GuidePanel } from "./guide-panel";
 import { MultiPanel, PickedPanel } from "./panels";
 
 const AFTER_ADD = 260;
@@ -115,7 +115,7 @@ export function PcApp() {
       ? "multi"
       : item
         ? `item-${item.id}`
-        : "guide";
+        : "empty";
 
   return (
     <div className="fixed inset-0 grid grid-cols-[14.5rem_minmax(0,1fr)_20rem] grid-rows-[4.5rem_minmax(0,1fr)] overflow-hidden bg-white">
@@ -286,6 +286,11 @@ export function PcApp() {
                 lead
                 items={candidates.items}
                 notes={candidates.notes}
+                onRegister={
+                  candidateQuery.trim()
+                    ? undefined
+                    : (place) => ui.open({ name: "register", place })
+                }
               >
                 {(c) => {
                   const on = candidates.picked.some((p) => p.key === c.key);
@@ -352,9 +357,7 @@ export function PcApp() {
                     actions.removeItem(item);
                   }}
                 />
-              ) : (
-                <GuidePanel buying={buying} />
-              )}
+              ) : null}
             </motion.div>
           </AnimatePresence>
         </div>
@@ -386,7 +389,7 @@ export function PcApp() {
           ) : (
             <Button
               // 右の欄で操作している間は、そちらの「決定」を主にする
-              variant={panel === "guide" ? "main" : "sub"}
+              variant={panel === "empty" ? "main" : "sub"}
               className="w-full gap-2.5"
               onClick={() => {
                 ui.clearMulti();
@@ -407,9 +410,14 @@ export function PcApp() {
 
 function Dialogs() {
   const { ui } = usePantry();
-  const top = useUi((s) => s.layers.at(-1)?.name);
+  const layer = useUi((s) => s.layers.at(-1));
+  const top = layer?.name;
   const close = () => ui.close();
-  const open = top === "register" || top === "settings" || top === "delete";
+  const open =
+    top === "register" ||
+    top === "settings" ||
+    top === "qr" ||
+    top === "delete";
   return (
     <>
       <AnimatePresence>
@@ -425,7 +433,7 @@ function Dialogs() {
         )}
       </AnimatePresence>
       <AnimatePresence>
-        {top === "register" && (
+        {layer?.name === "register" && (
           <Dialog
             key="register"
             title="候補にない食材を登録"
@@ -433,7 +441,7 @@ function Dialogs() {
             className="w-140"
           >
             <div className="px-7 pt-0.5 pb-6">
-              <RegisterForm id="register-pc" pc />
+              <RegisterForm id="register-pc" place={layer.place} pc />
               <div className="mt-6 flex justify-end gap-3">
                 <Button variant="sub" className="w-30" onClick={close}>
                   やめる
@@ -450,8 +458,24 @@ function Dialogs() {
             <div className="px-7 pb-7">
               <SettingsBody
                 pc
+                onQr={() => ui.open({ name: "qr" })}
                 onDelete={() => ui.replace({ name: "delete" })}
               />
+            </div>
+          </Dialog>
+        )}
+        {top === "qr" && (
+          <Dialog
+            key="qr"
+            title="スマホで開く"
+            onClose={close}
+            className="w-100"
+          >
+            <div className="flex flex-col items-center px-7 pt-5 pb-9">
+              <AppQr className="size-60" />
+              <p className="mt-5 text-14 text-ink-2">
+                スマホのカメラで読み取ってください
+              </p>
             </div>
           </Dialog>
         )}

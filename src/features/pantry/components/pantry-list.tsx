@@ -2,9 +2,11 @@
 
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import type { ReactNode } from "react";
+import { PlusIcon } from "@/components/ui/icons";
 import { inParens, Roll } from "@/components/ui/roll";
 import { cn } from "@/lib/cn";
 import { EXIT, SPRING } from "@/lib/springs";
+import { placeKey } from "../catalog";
 import { toSections } from "../model";
 
 type Entry = { key: string; category: string; subcategory: string | null };
@@ -18,6 +20,7 @@ export function PantryList<T extends Entry>({
   counts,
   notes,
   lead,
+  onRegister,
   children,
 }: {
   items: T[];
@@ -26,6 +29,8 @@ export function PantryList<T extends Entry>({
   notes?: Map<string, string>;
   /** 最初の分類の上にも区切りの線を引く */
   lead?: boolean;
+  /** 渡すと、小分類ごとの最後に、その分類で登録する「＋」を置く */
+  onRegister?: (place: string) => void;
   children: (item: T) => ReactNode;
 }) {
   return (
@@ -108,6 +113,33 @@ export function PantryList<T extends Entry>({
                               {children(item)}
                             </motion.li>
                           ))}
+                          {onRegister && (
+                            <motion.li
+                              key="register"
+                              layout="position"
+                              exit={{ opacity: 0, transition: EXIT }}
+                              transition={SPRING.move}
+                              className="min-w-0"
+                            >
+                              <motion.button
+                                type="button"
+                                aria-label={`${group.subcategory ?? section.category}に食材を登録`}
+                                onClick={() =>
+                                  onRegister(
+                                    placeKey({
+                                      category: section.category,
+                                      subcategory: group.subcategory,
+                                    }),
+                                  )
+                                }
+                                whileTap={{ scale: 0.93 }}
+                                transition={SPRING.press}
+                                className="flex h-full min-h-27 w-full items-center justify-center rounded-tile bg-side text-ink-2 outline-[1.5px] outline-tile-aru -outline-offset-[1.5px] pc:min-h-31.5 pc:hover:outline-control"
+                              >
+                                <PlusIcon className="size-5" />
+                              </motion.button>
+                            </motion.li>
+                          )}
                         </AnimatePresence>
                       </ul>
                     </motion.div>
