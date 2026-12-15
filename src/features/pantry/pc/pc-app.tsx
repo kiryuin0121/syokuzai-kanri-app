@@ -65,6 +65,7 @@ export function PcApp() {
   useWheelToSync(scroll.ref, sync);
 
   const adding = add !== undefined;
+  const canMark = view === "all" && !word;
   const addQuery = add?.query ?? "";
   const [candidateQuery, setCandidateQuery] = useState(addQuery);
   const candidates = useCandidates(candidateQuery);
@@ -113,6 +114,7 @@ export function PcApp() {
     closeItem();
     ui.toggleMulti(id);
   };
+  useDragSelect(scroll.ref, multi, toggleMulti, canMark && !adding);
   const changeView = (next: View) => {
     closeItem();
     toTop();
@@ -121,7 +123,6 @@ export function PcApp() {
 
   const buying = view === "buy" && !word;
   const shopping = buying && Object.keys(bought).length > 0;
-  const canMark = view === "all" && !word;
   const panel = add
     ? "add"
     : multiItems.length

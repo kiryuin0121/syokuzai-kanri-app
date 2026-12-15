@@ -36,6 +36,11 @@ export function usePullToSync(
     };
     const onMove = (e: TouchEvent) => {
       if (!start) return;
+      // 長押しの連続選択の間は、引っ張らない
+      if (box.dataset.selecting) {
+        start = null;
+        return;
+      }
       const t = e.touches[0];
       const dx = Math.abs(t.clientX - start.x);
       const dy = t.clientY - start.y;

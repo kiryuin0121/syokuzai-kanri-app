@@ -32,6 +32,7 @@ import { useDragSelect } from "../use-drag-select";
 import { useCandidates, useInventory } from "../use-lists";
 import { CategoryPager } from "./category-pager";
 import { CategoryTabs } from "./category-tabs";
+import { MultiBar, MultiEditor } from "./multi";
 import { Backdrop, type Behind, Screen, ScreenHeader } from "./screen";
 import { Sheet } from "./sheet";
 import { usePullToSync } from "./use-pull-to-sync";
@@ -51,6 +52,7 @@ export function SpApp() {
   const register = find(layers, "register");
   const itemId = find(layers, "item")?.id;
   const item = snapshot.items.find((i) => i.id === itemId);
+  const multiItems = useMultiItems();
   const behind: Behind = add ? "cover" : settings ? "push" : null;
   const close = () => ui.close();
 
@@ -115,6 +117,20 @@ export function SpApp() {
             />
           </Sheet>
         )}
+        {find(layers, "multi") && multiItems.length > 0 && (
+          <Sheet key="multi" onClose={close}>
+            <MultiEditor
+              count={multiItems.length}
+              onSave={(state) => {
+                ui.close();
+                setTimeout(
+                  () => actions.saveMany(multiItems, state),
+                  AFTER_SHEET,
+                );
+              }}
+            />
+          </Sheet>
+        )}
         {find(layers, "delete") && (
           <Sheet key="delete" onClose={close}>
             <Dialog.Title className="mt-2 text-center font-bold text-18">
@@ -131,6 +147,13 @@ export function SpApp() {
   );
 }
 
+/** 複数選択の品。ほかの端末で外された品は除く */
+function useMultiItems() {
+  const { snapshot } = usePantry();
+  const multi = useUi((s) => s.multi);
+  return multi.flatMap((id) => snapshot.items.find((i) => i.id === id) ?? []);
+}
+
 function Home({ selected }: { selected?: string }) {
   const { ui, actions, today } = usePantry();
   const view = useUi((s) => s.view);
@@ -142,6 +165,10 @@ function Home({ selected }: { selected?: string }) {
   usePullToSync(scroll.ref, sync);
   const buying = view === "buy";
   const shopping = buying && Object.keys(bought).length > 0;
+  const multiItems = useMultiItems();
+  const multi = multiItems.map((i) => i.id);
+  const selecting = multi.length > 0;
+  useDragSelect(scroll.ref, multi, ui.toggleMulti, view === "all");
 
   const change = (next: View) => {
     scroll.toTop();
@@ -207,24 +234,30 @@ function Home({ selected }: { selected?: string }) {
                 : undefined
             }
           >
-            {(item) => (
-              <Tile
-                name={item.name}
-                icon={item.icon}
-                state={item.state}
-                due={item.due}
-                today={today}
-                selected={selected === item.id}
-                bought={buying && !!bought[item.id]}
-                mark={buying ? (bought[item.id] ? "check" : "ring") : undefined}
-                toggle={buying}
-                onPress={() =>
-                  buying
-                    ? actions.toggleBought(item)
-                    : ui.open({ name: "item", id: item.id })
-                }
-              />
-            )}
+            {(item) => {
+              const marked = multi.includes(item.id);
+              const checked = marked || (buying && !!bought[item.id]);
+              return (
+                <Tile
+                  name={item.name}
+                  icon={item.icon}
+                  state={item.state}
+                  due={item.due}
+                  today={today}
+                  selected={selected === item.id || marked}
+                  bought={buying && !!bought[item.id]}
+                  mark={
+                    checked ? "check" : buying || selecting ? "ring" : undefined
+                  }
+                  toggle={buying || selecting}
+                  onPress={() => {
+                    if (buying) actions.toggleBought(item);
+                    else if (selecting) ui.toggleMulti(item.id);
+                    else ui.open({ name: "item", id: item.id });
+                  }}
+                />
+              );
+            }}
           </PantryList>
         </motion.main>
       </CategoryPager>
@@ -232,7 +265,7 @@ function Home({ selected }: { selected?: string }) {
       <div className="pointer-events-none absolute inset-x-4 bottom-safe-16 z-6">
         <motion.div
           initial={false}
-          animate={{ y: toast && !buying ? "-3.75rem" : "0rem" }}
+          animate={{ y: toast && !buying && !selecting ? "-3.75rem" : "0rem" }}
           transition={spring(0.46, 0.14)}
           className="flex items-center justify-end gap-3"
         >
@@ -257,6 +290,8 @@ function Home({ selected }: { selected?: string }) {
           <motion.button
             type="button"
             aria-label="食材を追加"
+            // 複数選択の間は、下から出る操作の後ろに隠れる
+            inert={selecting}
             onClick={() => ui.open({ name: "add", query: "" })}
             whileTap={{ scale: 0.93 }}
             transition={SPRING.press}
@@ -273,10 +308,13 @@ function Home({ selected }: { selected?: string }) {
         </motion.div>
         <Toast
           swipe
-          hide={buying}
+          hide={buying || selecting}
           className="inset-x-0 bottom-0 mx-auto max-w-132"
         />
       </div>
+      <AnimatePresence>
+        {selecting && <MultiBar key="multi" items={multiItems} />}
+      </AnimatePresence>
     </div>
   );
 }

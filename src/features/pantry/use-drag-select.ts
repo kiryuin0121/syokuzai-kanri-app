@@ -8,7 +8,7 @@ const SLOP = 10;
 type Point = { x: number; y: number };
 
 /**
- * なぞって続けて選ぶ。SP は長押ししてから指を滑らせ、PC は Shift を押しながらドラッグする。
+ * なぞって続けて選ぶ。SP は長押ししてから指を滑らせ、PC は長押しするか、Shift を押しながらドラッグする。
  * 最初に触れた品を選ぶなら「選ぶ」、外すなら「外す」を、なぞった品すべてに当てる。
  */
 export function useDragSelect(
@@ -128,11 +128,20 @@ export function useDragSelect(
       if (origin) e.preventDefault();
     };
 
-    const onMouseMove = (e: MouseEvent) =>
-      paint({ x: e.clientX, y: e.clientY });
+    const onMouseMove = (e: MouseEvent) => {
+      const p = { x: e.clientX, y: e.clientY };
+      if (active) paint(p);
+      else if (origin && Math.hypot(p.x - origin.x, p.y - origin.y) > SLOP) {
+        clearTimeout(timer);
+        origin = null;
+      }
+    };
     const onMouseUp = () => {
       window.removeEventListener("mousemove", onMouseMove);
+      const selected = active;
       end();
+      // 長押しになる前に離した時は、ふつうに押したことにする
+      if (!selected) return;
       const swallow = (e: Event) => {
         e.stopPropagation();
         e.preventDefault();
@@ -140,11 +149,23 @@ export function useDragSelect(
       window.addEventListener("click", swallow, { capture: true, once: true });
       setTimeout(() => window.removeEventListener("click", swallow, true));
     };
+    /** 長押しの途中で、絵をつまんで動かす操作が始まらないようにする */
+    const onDragStart = (e: Event) => {
+      if (origin || active) e.preventDefault();
+    };
     const onMouseDown = (e: MouseEvent) => {
-      if (!e.shiftKey || e.button !== 0) return;
-      // 文字が選択されないようにする
-      e.preventDefault();
-      begin({ x: e.clientX, y: e.clientY });
+      // Mac の control + クリックは、右クリックとして扱う
+      if (e.button !== 0 || e.ctrlKey) return;
+      const p = { x: e.clientX, y: e.clientY };
+      if (e.shiftKey) {
+        // 文字が選択されないようにする
+        e.preventDefault();
+        begin(p);
+      } else {
+        if (!keyAt(p)) return;
+        origin = p;
+        timer = setTimeout(() => begin(p), HOLD_MS);
+      }
       window.addEventListener("mousemove", onMouseMove);
       window.addEventListener("mouseup", onMouseUp, { once: true });
     };
@@ -155,6 +176,7 @@ export function useDragSelect(
     box.addEventListener("touchcancel", onTouchEnd);
     box.addEventListener("contextmenu", onContextMenu);
     box.addEventListener("mousedown", onMouseDown);
+    box.addEventListener("dragstart", onDragStart);
     return () => {
       end();
       box.removeEventListener("touchstart", onTouchStart);
@@ -163,6 +185,7 @@ export function useDragSelect(
       box.removeEventListener("touchcancel", onTouchEnd);
       box.removeEventListener("contextmenu", onContextMenu);
       box.removeEventListener("mousedown", onMouseDown);
+      box.removeEventListener("dragstart", onDragStart);
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseup", onMouseUp);
     };

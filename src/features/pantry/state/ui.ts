@@ -6,6 +6,8 @@ export type View = "all" | "buy" | "due";
 /** 一覧の上に重なる画面。SP では全画面か下から出る面、PC では右の欄かダイアログになる */
 export type Layer =
   | { name: "item"; id: string }
+  /** 複数選択の品の状態を変える面（SP） */
+  | { name: "multi" }
   | { name: "search" }
   /** place は、はじめに見せる分類（placeKey の値）。id は、開くたびに変わる */
   | { name: "add"; query: string; place?: string; id?: string }
@@ -28,7 +30,7 @@ export type UiState = {
   bought: Record<string, string>;
   /** PC の検索の語 */
   query: string;
-  /** PC の複数選択 */
+  /** 一覧の複数選択 */
   multi: string[];
   layers: Layer[];
   /** 候補の画面で選んだ食材（候補の id か、登録した品の id） */

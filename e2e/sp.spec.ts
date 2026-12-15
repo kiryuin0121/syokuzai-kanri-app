@@ -149,7 +149,50 @@ test("スワイプで分類を移り、長押ししてなぞって選ぶ", async
   await expect(register).toBeHidden();
 
   await drag(await center(0), await center(3), 500);
-  await expect(add.getByRole("button", { name: "4品を追加" })).toBeVisible();
+  await add.getByRole("button", { name: "4品を追加" }).click();
+  await expect(add).toBeHidden();
+
+  // 一覧でも、長押ししてなぞって選ぶ
+  const button = (name: string | RegExp) => page.getByRole("button", { name });
+  const list = page.locator("main [data-key]");
+  await expect(list).toHaveCount(4);
+  await page.waitForTimeout(800);
+  const at = async (n: number) => {
+    const box = await list.nth(n).boundingBox();
+    if (!box) throw new Error("品が見つかりません");
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  };
+  const count = (n: number) =>
+    page.getByRole("heading", { name: new RegExp(`${n}\\s*品を選択中`) });
+  await drag(await at(0), await at(2), 500);
+  await expect(count(3)).toBeVisible();
+  // 選んでいる間は、押すと選択が切り替わる
+  await list.nth(3).getByRole("button").click();
+  await expect(count(4)).toBeVisible();
+  await list.nth(3).getByRole("button").click();
+  await expect(count(3)).toBeVisible();
+  await shot(page, "sp-8-multi");
+
+  await button("状態を変える").click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("radio", { name: "ない", exact: true }).click();
+  await shot(page, "sp-9-multi-sheet");
+  await sheet.getByRole("button", { name: "決定" }).click();
+  await expect(page.getByText("3品を「ない」にしました")).toBeVisible();
+  await expect(button("買うもの(3)")).toBeVisible();
+  await expect(button("選択をやめる")).toBeHidden();
+
+  // 下へなぞっても、引っ張って同期する動きにならない
+  const [x, y] = await at(0);
+  await drag([x, y], [x, y + 60], 500);
+  await expect(count(1)).toBeVisible();
+  await drag(await at(1), await at(2), 500);
+  await expect(count(3)).toBeVisible();
+  await button("一覧から外す").click();
+  await expect(page.getByText("3品を一覧から外しました")).toBeVisible();
+  await expect(list).toHaveCount(1);
+  await button("元に戻す").click();
+  await expect(list).toHaveCount(4);
 });
 
 test("一覧を下へ引っ張ると同期し、続けて引いても通信しない", async ({

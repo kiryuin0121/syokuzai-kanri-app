@@ -128,7 +128,43 @@ test("Shift を押しながらドラッグして、続けて選ぶ", async ({ pa
   await page.mouse.move(to.x + 50, to.y + 60, { steps: 8 });
   await page.mouse.up();
   await page.keyboard.up("Shift");
-  await expect(page.getByRole("button", { name: "4品を追加" })).toBeVisible();
+  await page.getByRole("button", { name: "4品を追加" }).click();
+
+  // 一覧でも、ドラッグと、Shift を押しながらのクリックで選ぶ
+  await page.waitForTimeout(1_000);
+  const list = page.locator("main [data-key]");
+  await expect(list).toHaveCount(4);
+  const first = await list.nth(0).boundingBox();
+  const third = await list.nth(2).boundingBox();
+  const fourth = await list.nth(3).boundingBox();
+  if (!first || !third || !fourth) throw new Error("品が見つかりません");
+  const count = (n: number) =>
+    page.getByRole("heading", { name: new RegExp(`${n}\\s*品を選択中`) });
+  await page.keyboard.down("Shift");
+  await page.mouse.move(first.x + 50, first.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(third.x + 50, third.y + 60, { steps: 8 });
+  await page.mouse.up();
+  await expect(count(3)).toBeVisible();
+  await page.mouse.click(fourth.x + 50, fourth.y + 60);
+  await page.keyboard.up("Shift");
+  await expect(count(4)).toBeVisible();
+  await shot(page, "pc-13-drag");
+
+  // Shift がなくても、長押ししてからなぞると選べる
+  await page.getByRole("button", { name: "選択をやめる" }).click();
+  await page.mouse.move(first.x + 50, first.y + 60);
+  await page.mouse.down();
+  await page.waitForTimeout(500);
+  await page.mouse.move(third.x + 50, third.y + 60, { steps: 8 });
+  await page.mouse.up();
+  await expect(count(3)).toBeVisible();
+
+  // 短く押した時は、これまでどおり状態の選択を開く
+  await page.getByRole("button", { name: "選択をやめる" }).click();
+  await page.mouse.click(first.x + 50, first.y + 60);
+  await expect(page.getByRole("button", { name: "選択をやめる" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "決定" })).toBeVisible();
 });
 
 test("設定から QR コードを開き、閉じると設定に戻る", async ({ page }) => {
