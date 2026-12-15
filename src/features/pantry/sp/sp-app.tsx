@@ -232,7 +232,7 @@ function Home({ selected }: { selected?: string }) {
       <div className="pointer-events-none absolute inset-x-4 bottom-safe-16 z-6">
         <motion.div
           initial={false}
-          animate={{ y: toast && !shopping ? "-3.75rem" : "0rem" }}
+          animate={{ y: toast && !buying ? "-3.75rem" : "0rem" }}
           transition={spring(0.46, 0.14)}
           className="flex items-center justify-end gap-3"
         >
@@ -260,17 +260,21 @@ function Home({ selected }: { selected?: string }) {
             onClick={() => ui.open({ name: "add", query: "" })}
             whileTap={{ scale: 0.93 }}
             transition={SPRING.press}
-            className="pointer-events-auto flex size-14 shrink-0 items-center justify-center rounded-full bg-ink text-white"
+            className={cn(
+              "pointer-events-auto flex size-14 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors duration-150",
+              // 「買い物を終える」が出ている間は、そちらを主にする
+              shopping
+                ? "border-control bg-white text-ink"
+                : "border-ink bg-ink text-white",
+            )}
           >
             <PlusIcon />
           </motion.button>
         </motion.div>
         <Toast
           swipe
-          className={cn(
-            "inset-x-0 mx-auto max-w-132",
-            shopping ? "bottom-full mb-3" : "bottom-0",
-          )}
+          hide={buying}
+          className="inset-x-0 bottom-0 mx-auto max-w-132"
         />
       </div>
     </div>

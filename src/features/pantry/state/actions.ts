@@ -105,18 +105,16 @@ export function createActions(outbox: Outbox, ui: Ui, client: QueryClient) {
         );
       }
     },
-    /** 買うものの品を押す。「買った」の品なら元に戻す */
+    /** 買うものの品を押す。「買った」の品なら元に戻す。続けて押すので、通知は出さない */
     toggleBought(item: Item) {
+      ui.hideToast();
       const changeId = ui.store.getState().bought[item.id];
       if (changeId) {
-        ui.hideToast();
         undo([changeId]);
         return;
       }
       const [id] = update([item], { state: "aru" }, true);
-      if (!id) return;
-      ui.markBought(item.id, id);
-      ui.showToast(`${item.name}を「買った」にしました`, [id]);
+      if (id) ui.markBought(item.id, id);
     },
     /** 一覧から外す。複数選択の品は、まとめて外す */
     removeItems(items: Item[]) {

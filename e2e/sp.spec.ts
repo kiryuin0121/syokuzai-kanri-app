@@ -42,6 +42,17 @@ test("食材を加え、状態を変え、買って、元に戻す", async ({ pa
   await expect(tile(/^にんじん、ない、期限/)).toBeVisible();
   await shot(page, "sp-5-toast");
 
+  // 通知は、上へ払うと消える
+  const toast = page.getByText("にんじんを「ない」にしました");
+  const box = await toast.boundingBox();
+  if (!box) throw new Error("通知が見つかりません");
+  const [x, y] = [box.x + 40, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 60, { steps: 6 });
+  await page.mouse.up();
+  await expect(toast).toBeHidden({ timeout: 1_000 });
+
   // 買う
   await tile("買うもの(2)").click();
   await expect(tile("キャベツ、ある")).toBeHidden();
@@ -49,9 +60,9 @@ test("食材を加え、状態を変え、買って、元に戻す", async ({ pa
   await expect(tile("にんじん、買った")).toBeVisible();
   await expect(tile("買うもの(1)")).toBeVisible();
   await shot(page, "sp-6-bought");
-  // 前の通知が消え終わるのを待つ
-  await expect(tile("元に戻す")).toHaveCount(1);
-  await tile("元に戻す").click();
+  // 買うものの表示では通知を出さず、もう一度押すと元に戻る
+  await expect(tile("元に戻す")).toBeHidden();
+  await tile("にんじん、買った").click();
   await expect(tile("買うもの(2)")).toBeVisible();
   await expect(tile("買い物を終える")).toBeHidden();
   await tile("ビーツ、少ない").click();

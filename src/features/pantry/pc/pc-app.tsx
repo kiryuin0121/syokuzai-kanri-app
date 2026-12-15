@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/icons";
 import { APP_NAME } from "@/lib/app";
 import { cn } from "@/lib/cn";
-import { SPRING, spring } from "@/lib/springs";
+import { EXIT, SPRING, spring } from "@/lib/springs";
 import { AddButton } from "../components/add-button";
 import { ItemEditor } from "../components/item-editor";
 import { SyncStatus, useListSync } from "../components/list-sync";
@@ -120,6 +120,7 @@ export function PcApp() {
   };
 
   const buying = view === "buy" && !word;
+  const shopping = buying && Object.keys(bought).length > 0;
   const canMark = view === "all" && !word;
   const panel = add
     ? "add"
@@ -358,7 +359,10 @@ export function PcApp() {
             </motion.div>
           )}
         </AnimatePresence>
-        <Toast className="bottom-7 left-1/2 z-6 w-110 -translate-x-1/2" />
+        <Toast
+          hide={buying}
+          className="bottom-7 left-1/2 z-6 w-110 -translate-x-1/2"
+        />
       </main>
 
       <section
@@ -427,15 +431,35 @@ export function PcApp() {
               />
             </div>
           ) : (
-            <Button
-              // 右の欄で操作している間は、そちらの「決定」を主にする
-              variant={panel === "empty" ? "main" : "sub"}
-              className="w-full gap-2.5"
-              onClick={() => openAdd()}
-            >
-              <PlusIcon />
-              食材を追加
-            </Button>
+            <div className="relative flex flex-col gap-3">
+              <AnimatePresence initial={false} mode="popLayout">
+                {shopping && (
+                  <motion.div
+                    key="finish"
+                    initial={{ y: 24, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1, transition: SPRING.toast }}
+                    exit={{ opacity: 0, transition: EXIT }}
+                    className="w-full"
+                  >
+                    <Button
+                      className="w-full"
+                      onClick={() => changeView("all")}
+                    >
+                      買い物を終える
+                    </Button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+              <Button
+                // 「決定」や「買い物を終える」が出ている間は、そちらを主にする
+                variant={panel === "empty" && !shopping ? "main" : "sub"}
+                className="w-full gap-2.5"
+                onClick={() => openAdd()}
+              >
+                <PlusIcon />
+                食材を追加
+              </Button>
+            </div>
           )}
         </div>
       </section>

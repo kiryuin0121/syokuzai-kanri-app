@@ -45,10 +45,15 @@ export function MultiPanel({ items }: { items: Item[] }) {
   const [state, setState] = useState<ItemState | null>(null);
   return (
     <LayoutGroup>
-      <h2 className="font-bold text-17" aria-live="polite">
-        <Roll value={items.length} />
-        品を選択中
-      </h2>
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="font-bold text-17" aria-live="polite">
+          <Roll value={items.length} />
+          品を選択中
+        </h2>
+        <TextButton className="shrink-0" onClick={ui.clearMulti}>
+          選択をやめる
+        </TextButton>
+      </div>
       <div className="mt-3">
         <MiniRows rows={items.map((i) => ({ ...i, key: i.id }))} />
       </div>
@@ -66,11 +71,10 @@ export function MultiPanel({ items }: { items: Item[] }) {
         >
           決定
         </Button>
-        <div className="mt-5 flex flex-col items-center gap-7">
+        <div className="mt-5 text-center">
           <TextButton onClick={() => actions.removeItems(items)}>
             一覧から外す
           </TextButton>
-          <TextButton onClick={ui.clearMulti}>選択をやめる</TextButton>
         </div>
       </motion.div>
     </LayoutGroup>

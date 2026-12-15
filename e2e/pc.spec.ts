@@ -45,6 +45,12 @@ test("加える・選ぶ・まとめて変える・検索・元に戻す", async
   await button("元に戻す").click();
   await expect(button("買うもの(0)")).toBeVisible();
 
+  // 選択をやめる
+  await button("にんじん、ある").hover();
+  await button("にんじんを選ぶ").click();
+  await button("選択をやめる").click();
+  await expect(button("選択をやめる")).toBeHidden();
+
   // 複数選択した品を、まとめて外す
   await button("にんじん、ある").hover();
   await button("にんじんを選ぶ").click();
@@ -83,6 +89,29 @@ test("通信できない間の変更は、つながった後に送る", async ({
   await button("同期できません").click();
   await expect(button("同期できません")).toBeHidden();
   await page.reload();
+  await expect(button("にんじん、ある")).toBeVisible();
+});
+
+test("買うものを押して買い、買い物を終える", async ({ page }) => {
+  const button = (name: string | RegExp) => page.getByRole("button", { name });
+  await button("食材を追加").click();
+  await page.getByRole("button", { name: "にんじん", exact: true }).click();
+  await button("1品を追加").click();
+  await button("にんじん、ある").click();
+  await page.getByRole("radio", { name: "ない", exact: true }).click();
+  await button("決定").click();
+  await expect(button("元に戻す")).toBeVisible();
+
+  // 買うものの表示では、通知を出さない
+  await button("買うもの(1)").click();
+  await expect(button("元に戻す")).toBeHidden({ timeout: 1_000 });
+  await expect(button("買い物を終える")).toBeHidden();
+  await button("にんじん、ない").click();
+  await expect(button("にんじん、買った")).toBeVisible();
+  await expect(button("元に戻す")).toBeHidden();
+  await shot(page, "pc-12-bought");
+  await button("買い物を終える").click();
+  await expect(button("買い物を終える")).toBeHidden();
   await expect(button("にんじん、ある")).toBeVisible();
 });
 
