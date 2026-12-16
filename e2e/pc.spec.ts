@@ -192,6 +192,43 @@ test("Shift を押しながらドラッグして、続けて選ぶ", async ({ pa
   await expect(page.getByRole("button", { name: "決定" })).toBeVisible();
 });
 
+test("まとめて変える操作は、選ぶ品が増えると下がり、下端で止まる", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "食材を追加" }).click();
+  await page.waitForTimeout(800);
+  const tiles = page.locator("main [data-key]");
+  for (let n = 0; n < 12; n++) await tiles.nth(n).click();
+  await page.getByRole("button", { name: "12品を追加" }).click();
+  await expect(tiles).toHaveCount(12);
+  await page.waitForTimeout(1_000);
+
+  const submit = page.getByRole("button", { name: "決定" });
+  await page.keyboard.down("Shift");
+  await tiles.nth(0).click();
+  await page.keyboard.up("Shift");
+  await page.waitForTimeout(800);
+  const top = async () => (await submit.boundingBox())?.y ?? 0;
+  const few = await top();
+  await shot(page, "pc-14-multi-few");
+  for (let n = 1; n < 10; n++) await tiles.nth(n).click();
+  await page.waitForTimeout(800);
+  const stuck = await top();
+  expect(stuck).toBeGreaterThan(few + 100);
+  for (let n = 10; n < 12; n++) await tiles.nth(n).click();
+  await expect(
+    page.getByRole("heading", { name: /12\s*品を選択中/ }),
+  ).toBeVisible();
+  await page.waitForTimeout(800);
+  await shot(page, "pc-15-multi-many");
+  expect(await top()).toBeCloseTo(stuck, 0);
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  // 最後に選んだ品が見えている
+  await expect(
+    page.getByRole("region", { name: "状態を変える" }).locator("li").last(),
+  ).toBeInViewport({ ratio: 0.9 });
+});
+
 test("設定から QR コードを開き、閉じると設定に戻る", async ({ page }) => {
   await page.getByRole("button", { name: "設定" }).click();
   await page.getByRole("button", { name: "QR コードを表示" }).click();

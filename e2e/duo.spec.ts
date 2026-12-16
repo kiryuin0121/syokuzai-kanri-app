@@ -51,6 +51,26 @@ test("開いて横にすると3列になり、一覧を見ながら変えられ�
   await shot(page, "duo-register");
 });
 
+test("何品選んでも、まとめて変える操作が画面に収まる", async ({ page }) => {
+  const tiles = page.locator("main [data-key]");
+  const box = await tiles.nth(0).boundingBox();
+  if (!box) throw new Error("品が見つかりません");
+  // Shift を押しながらのクリックで、複数選択を始める
+  await page.keyboard.down("Shift");
+  await page.mouse.click(box.x + 40, box.y + 50);
+  await page.keyboard.up("Shift");
+  for (let n = 1; n < 8; n++) await tiles.nth(n).tap();
+  await expect(
+    page.getByRole("heading", { name: /8\s*品を選択中/ }),
+  ).toBeVisible();
+  await shot(page, "duo-multi");
+  for (const name of ["決定", "一覧から外す", "選択をやめる"]) {
+    await expect(page.getByRole("button", { name })).toBeInViewport({
+      ratio: 1,
+    });
+  }
+});
+
 test("開閉や回転をしても、見ていた品が画面に残る", async ({ page }) => {
   const nav = page.getByRole("navigation", { name: "分類" });
   await nav.getByRole("button", { name: /^肉/ }).tap();
