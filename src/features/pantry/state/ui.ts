@@ -28,7 +28,7 @@ export type UiState = {
   view: View;
   /** 買うものの表示で「買った」にした品と、その記録の id */
   bought: Record<string, string>;
-  /** PC の検索の語 */
+  /** 在庫の検索の語 */
   query: string;
   /** 一覧の複数選択 */
   multi: string[];
@@ -55,7 +55,20 @@ export function createUi() {
     toast: null,
   }));
   const { getState: get, setState: set } = store;
+  /**
+   * 配置が変わっても引き継ぐ、入力の途中の値。名前は、画面の名前か `${画面}:scroll`。
+   * 画面を新しく開く時に消す。
+   */
+  const kept = new Map<string, unknown>();
   let timer: ReturnType<typeof setTimeout> | undefined;
+
+  /** 検索の画面を閉じたら、語も消す */
+  const closed = (next: Layer[]) => {
+    const has = (l: Layer[]) => l.some(({ name }) => name === "search");
+    return has(get().layers) && !has(next)
+      ? { layers: next, query: "" }
+      : { layers: next };
+  };
 
   const write = (layers: Layer[], method: "pushState" | "replaceState") => {
     set({ layers });
@@ -65,9 +78,12 @@ export function createUi() {
     );
   };
 
-  /** 候補の画面は、前に選んだ食材を消し、閉じていく途中の画面も使い回さずに開く */
+  /** 入力の途中の値を消す。候補の画面は、前に選んだ食材を消し、閉じていく途中の画面も使い回さずに開く */
   const prepare = (layer: Layer): Layer => {
+    kept.delete(layer.name);
+    if (layer.name === "search") set({ query: "" });
     if (layer.name !== "add") return layer;
+    kept.delete("add:scroll");
     set({ picks: [], drafts: [] });
     return { ...layer, id: crypto.randomUUID() };
   };
@@ -77,6 +93,7 @@ export function createUi() {
 
   return {
     store,
+    kept,
 
     /** ブラウザの「戻る」で、重なった画面を1つずつ閉じられるようにする */
     connectHistory() {
@@ -86,7 +103,7 @@ export function createUi() {
       const onPop = (e: PopStateEvent) => {
         const next = (e.state as HistoryState)?.pantryLayers ?? [];
         if (JSON.stringify(next) !== JSON.stringify(get().layers)) {
-          set({ layers: next });
+          set(closed(next));
         }
       };
       window.addEventListener("popstate", onPop);
@@ -106,8 +123,18 @@ export function createUi() {
       const { layers } = get();
       const n = Math.min(count, layers.length);
       if (!n) return;
-      set({ layers: layers.slice(0, -n) });
+      set(closed(layers.slice(0, -n)));
       window.history.go(-n);
+    },
+
+    /** 検索の語があれば、検索の画面をいちばん下に加える */
+    showSearch() {
+      const { layers, query } = get();
+      if (!query.trim() || layers.some((l) => l.name === "search")) return;
+      const next: Layer[] = [{ name: "search" }, ...layers];
+      // 「戻る」で1つずつ閉じられるよう、履歴の数も重なりの数に合わせる
+      if (layers.length) write(next.slice(0, -1), "replaceState");
+      write(next, "pushState");
     },
 
     setView: (view: View) => set({ view, bought: {}, multi: [] }),

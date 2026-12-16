@@ -19,9 +19,9 @@ export function MultiBar({ items }: { items: Item[] }) {
       initial={{ y: "100%" }}
       animate={{ y: 0, transition: SPRING.sheet }}
       exit={{ y: "102%", transition: SPRING.sheetOut }}
-      className="absolute inset-x-0 bottom-0 z-6 border-line-bar border-t bg-white px-4 pt-3 pb-safe-16"
+      className="absolute inset-x-0 bottom-0 z-6 border-line-bar border-t bg-white px-4 pt-3 short:flex short:items-center short:gap-6 short:pb-safe-12 pb-safe-16"
     >
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-1 items-center justify-between gap-4">
         <h2 className="font-bold text-17" aria-live="polite">
           <Roll value={items.length} />
           品を選択中
@@ -30,7 +30,7 @@ export function MultiBar({ items }: { items: Item[] }) {
           選択をやめる
         </TextButton>
       </div>
-      <div className="mt-3.5 flex gap-2.5">
+      <div className="mt-3.5 short:mt-0 flex short:w-80 gap-2.5">
         <Button
           variant="sub"
           className="flex-1"

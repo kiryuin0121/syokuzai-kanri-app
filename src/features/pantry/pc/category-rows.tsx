@@ -8,6 +8,7 @@ import { EXIT, SPRING, spring } from "@/lib/springs";
 /** 左の欄の、分類と数 */
 export function CategoryRows({
   id,
+  duo,
   heads,
   rows,
   red,
@@ -15,6 +16,7 @@ export function CategoryRows({
   onSelect,
 }: {
   id: string;
+  duo: boolean;
   heads: [string, string];
   /** faded は、いまの表示に品がない分類 */
   rows: { category: string; count: number; faded: boolean }[];
@@ -55,7 +57,8 @@ export function CategoryRows({
                   aria-current={on || undefined}
                   onClick={() => onSelect(category)}
                   className={cn(
-                    "relative flex h-9 w-full items-center justify-between whitespace-nowrap rounded-input px-2 text-left text-15",
+                    "relative flex w-full items-center justify-between whitespace-nowrap rounded-input px-2 text-left",
+                    duo ? "tap-h-11 text-14" : "h-9 text-15",
                     on ? "font-bold" : "enabled:hover:bg-[#f0f0f0]",
                   )}
                 >

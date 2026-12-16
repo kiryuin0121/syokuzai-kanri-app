@@ -12,10 +12,18 @@ import { cn } from "@/lib/cn";
 import { spring } from "@/lib/springs";
 import { usePantry } from "../state/provider";
 
-type Phase = "idle" | "pull" | "ready" | "syncing" | "done" | "failed";
+type Phase =
+  | "idle"
+  | "wheel"
+  | "pull"
+  | "ready"
+  | "syncing"
+  | "done"
+  | "failed";
 
 const TEXT: Record<Phase, string> = {
   idle: "",
+  wheel: "上にスクロールして同期",
   pull: "引っ張って同期",
   ready: "指を離すと同期します",
   syncing: "同期しています",
@@ -115,14 +123,7 @@ export function useListSync() {
 export type ListSync = ReturnType<typeof useListSync>;
 
 /** 下げた一覧の上の空きに出す、回る印と文 */
-export function SyncStatus({
-  sync: { y, phase },
-  pullText = TEXT.pull,
-}: {
-  sync: ListSync;
-  /** 同期が始まる前の文 */
-  pullText?: string;
-}) {
+export function SyncStatus({ sync: { y, phase } }: { sync: ListSync }) {
   const opacity = useTransform(y, [16, 44], [0, 1]);
   const rotate = useTransform(y, [0, SYNC_HOLD], [0, 300]);
   if (phase === "idle") return null;
@@ -143,7 +144,7 @@ export function SyncStatus({
           )}
         />
       )}
-      {phase === "pull" ? pullText : TEXT[phase]}
+      {TEXT[phase]}
     </motion.div>
   );
 }

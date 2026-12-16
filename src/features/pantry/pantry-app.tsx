@@ -1,34 +1,42 @@
 "use client";
 
 import { MotionConfig } from "motion/react";
+import { useLayoutEffect } from "react";
+import type { Layout } from "./layout";
 import { PcApp } from "./pc/pc-app";
 import type { Snapshot } from "./schema";
 import { SpApp } from "./sp/sp-app";
-import { PantryProvider } from "./state/provider";
-import { useIsPc, ViewportProvider } from "./use-is-pc";
+import { PantryProvider, usePantry } from "./state/provider";
+import { LayoutProvider, useLayout } from "./use-layout";
 
 export function PantryApp({
   user,
   initial,
   now,
-  initialPc,
+  initialLayout,
 }: {
   user: { id: string; email: string };
   initial: Snapshot;
   now: number;
-  initialPc: boolean;
+  initialLayout: Layout;
 }) {
   return (
     <MotionConfig reducedMotion="user">
-      <ViewportProvider initialPc={initialPc}>
+      <LayoutProvider initial={initialLayout}>
         <PantryProvider user={user} initial={initial} now={now}>
-          <Layout />
+          <Screens />
         </PantryProvider>
-      </ViewportProvider>
+      </LayoutProvider>
     </MotionConfig>
   );
 }
 
-function Layout() {
-  return useIsPc() ? <PcApp /> : <SpApp />;
+function Screens() {
+  const { ui } = usePantry();
+  const layout = useLayout();
+  // PC の配置で検索している時に端末を閉じたら、SP の検索の画面に移す
+  useLayoutEffect(() => {
+    if (layout === "sp") ui.showSearch();
+  }, [layout, ui]);
+  return layout === "sp" ? <SpApp /> : <PcApp duo={layout === "duo"} />;
 }

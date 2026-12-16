@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { AppQr } from "@/components/ui/app-qr";
 import { Button, TextButton } from "@/components/ui/button";
 import { bareInput, fieldBox } from "@/components/ui/field";
@@ -30,8 +30,10 @@ import { SyncAlert } from "../components/sync-alert";
 import { Tile } from "../components/tile";
 import { Toast } from "../components/toast";
 import { ViewSwitch } from "../components/view-switch";
+import { usePullToSync } from "../sp/use-pull-to-sync";
 import { usePantry, useUi } from "../state/provider";
 import type { View } from "../state/ui";
+import { useKept } from "../state/use-kept";
 import { useCategoryScroll } from "../use-category-scroll";
 import { useDragSelect } from "../use-drag-select";
 import { useCandidates, useInventory } from "../use-lists";
@@ -42,7 +44,8 @@ import { useWheelToSync } from "./use-wheel-to-sync";
 
 const AFTER_ADD = 260;
 
-export function PcApp() {
+/** 3列の配置。duo は、iPhone Duo を開いて横にした時の、指で使う詰めた寸法 */
+export function PcApp({ duo }: { duo: boolean }) {
   const { ui, snapshot, today, actions } = usePantry();
   const layers = useUi((s) => s.layers);
   const view = useUi((s) => s.view);
@@ -59,19 +62,20 @@ export function PcApp() {
 
   const word = query.trim();
   const inventory = useInventory(query);
-  const scroll = useCategoryScroll(inventory.shownCategories);
-  const { toTop } = scroll;
+  const scroll = useCategoryScroll("home", inventory.shownCategories);
+  const { toTop, restore } = scroll;
   const sync = useListSync();
   useWheelToSync(scroll.ref, sync);
+  usePullToSync(scroll.ref, sync);
 
   const adding = add !== undefined;
   const canMark = view === "all" && !word;
   const buying = view === "buy" && !word;
   const addQuery = add?.query ?? "";
-  const [candidateQuery, setCandidateQuery] = useState(addQuery);
+  const [candidateQuery, setCandidateQuery] = useKept("add", addQuery);
   const candidates = useCandidates(candidateQuery);
-  const addScroll = useCategoryScroll(candidates.categories);
-  const { toTop: addToTop, showPlace } = addScroll;
+  const addScroll = useCategoryScroll("add", candidates.categories);
+  const { toTop: addToTop, showPlace, restore: addRestore } = addScroll;
   const place = add?.place;
   useDragSelect(
     addScroll.ref,
@@ -80,15 +84,25 @@ export function PcApp() {
     adding,
   );
 
+  /** 配置が変わって現れた時は、語と位置を引き継ぐ */
+  const first = useRef(true);
   // biome-ignore lint/correctness/useExhaustiveDependencies: 候補の画面を開くたびに、渡された語から始める
-  useLayoutEffect(() => setCandidateQuery(addQuery), [addQuery, adding]);
+  useLayoutEffect(() => {
+    if (!first.current) setCandidateQuery(addQuery);
+  }, [addQuery, adding]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: 語を変えたら、先頭から見せる
-  useLayoutEffect(toTop, [word]);
+  useLayoutEffect(() => {
+    if (!first.current || !restore()) toTop();
+  }, [word]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: 開いた時と、語を変えた時だけ動かす
-  useLayoutEffect(
-    () => (place && !candidateQuery ? showPlace(place) : addToTop()),
-    [candidateQuery, place],
-  );
+  useLayoutEffect(() => {
+    if (first.current && addRestore()) return;
+    if (place && !candidateQuery) showPlace(place);
+    else addToTop();
+  }, [candidateQuery, place]);
+  useLayoutEffect(() => {
+    first.current = false;
+  }, []);
 
   // Esc で、保存せずに状態の選択を閉じる
   const editing = layers.at(-1)?.name === "item";
@@ -142,9 +156,26 @@ export function PcApp() {
         : "empty";
 
   return (
-    <div className="fixed inset-0 grid grid-cols-[14.5rem_minmax(0,1fr)_20rem] grid-rows-[4.5rem_minmax(0,1fr)] overflow-hidden bg-white">
-      <aside className="row-span-2 flex flex-col overflow-hidden border-line border-r bg-side px-4 pt-6">
-        <h1 className="h-8.5 shrink-0 whitespace-nowrap pl-2 font-bold text-20">
+    <div
+      className={cn(
+        "fixed inset-0 grid overflow-hidden bg-white pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]",
+        duo
+          ? "grid-cols-[12.5rem_minmax(0,1fr)_18rem] grid-rows-[4rem_minmax(0,1fr)]"
+          : "grid-cols-[14.5rem_minmax(0,1fr)_20rem] grid-rows-[4.5rem_minmax(0,1fr)]",
+      )}
+    >
+      <aside
+        className={cn(
+          "row-span-2 flex flex-col overflow-hidden border-line border-r bg-side",
+          duo ? "px-2 pt-5" : "px-4 pt-6",
+        )}
+      >
+        <h1
+          className={cn(
+            "h-8.5 shrink-0 whitespace-nowrap pl-2 font-bold",
+            duo ? "text-18" : "text-20",
+          )}
+        >
           {APP_NAME}
         </h1>
         <div className="h-9 shrink-0 pl-2">
@@ -166,6 +197,7 @@ export function PcApp() {
             >
               {add ? (
                 <CategoryRows
+                  duo={duo}
                   id="add"
                   heads={["分類", "候補"]}
                   rows={candidates.allCategories.map((c) => ({
@@ -178,6 +210,7 @@ export function PcApp() {
                 />
               ) : (
                 <CategoryRows
+                  duo={duo}
                   id="inventory"
                   red
                   heads={["分類", "買うもの"]}
@@ -195,7 +228,12 @@ export function PcApp() {
         </div>
       </aside>
 
-      <header className="col-span-2 flex items-center gap-6 border-line border-b pr-8 pl-10">
+      <header
+        className={cn(
+          "col-span-2 flex items-center gap-6 border-line border-b",
+          duo ? "px-5" : "pr-8 pl-10",
+        )}
+      >
         {add ? (
           <SearchBox
             key="add"
@@ -219,7 +257,7 @@ export function PcApp() {
           whileTap={{ scale: 0.95 }}
           transition={SPRING.press}
           onClick={() => go({ name: "settings" })}
-          className="-mr-2.5 ml-auto flex h-10 items-center gap-2 rounded-lg px-2.5 text-15 transition-colors hover:bg-[#f0f0f0]"
+          className="-mr-2.5 ml-auto flex h-10 pointer-coarse:h-11 items-center gap-2 rounded-lg px-2.5 text-15 transition-colors hover:bg-[#f0f0f0]"
         >
           <GearIcon />
           設定
@@ -242,7 +280,12 @@ export function PcApp() {
           }
           className="absolute inset-0 flex flex-col"
         >
-          <div className="mx-10 shrink-0 border-line-strong border-b pt-6 pb-5">
+          <div
+            className={cn(
+              "shrink-0 border-line-strong border-b",
+              duo ? "mx-5 py-3" : "mx-10 pt-6 pb-5",
+            )}
+          >
             {word ? (
               <p
                 role="status"
@@ -251,7 +294,7 @@ export function PcApp() {
                 在庫の中で「{word}」を含む {inventory.items.length}品
               </p>
             ) : (
-              <div className="w-95">
+              <div className={cn(!duo && "w-95")}>
                 <ViewSwitch
                   value={view}
                   buy={inventory.buy}
@@ -262,7 +305,7 @@ export function PcApp() {
             )}
           </div>
           <div className="relative min-h-0 flex-1 overflow-hidden">
-            <SyncStatus sync={sync} pullText="上にスクロールして同期" />
+            <SyncStatus sync={sync} />
             <motion.div
               // 一覧を下げている間も、品の位置を正しく測れるようにする
               layoutRoot
@@ -272,7 +315,10 @@ export function PcApp() {
               <motion.div
                 layoutScroll
                 {...scroll.scroller}
-                className="absolute inset-0 overflow-y-auto px-10 pt-3.5 pb-24"
+                className={cn(
+                  "absolute inset-0 overflow-y-auto overscroll-contain pt-3.5 pb-24",
+                  duo ? "px-5" : "px-10",
+                )}
               >
                 <PantryList
                   items={inventory.items}
@@ -316,7 +362,7 @@ export function PcApp() {
           </div>
         </motion.div>
 
-        <AnimatePresence>
+        <AnimatePresence initial={false}>
           {add && (
             <motion.div
               key="add"
@@ -329,7 +375,10 @@ export function PcApp() {
                 transition: { ...spring(0.46), delay: 0.06 },
               }}
               exit={{ opacity: 0, y: 20, transition: { duration: 0.16 } }}
-              className="absolute inset-0 overflow-y-auto px-10 pt-6 pb-24"
+              className={cn(
+                "absolute inset-0 overflow-y-auto overscroll-contain pb-24",
+                duo ? "px-5 pt-4" : "px-10 pt-6",
+              )}
             >
               <h2 className="mb-4 font-bold text-20">食材を追加</h2>
               <PantryList
@@ -372,7 +421,12 @@ export function PcApp() {
         </AnimatePresence>
         <Toast
           hide={buying}
-          className="bottom-7 left-1/2 z-6 w-110 -translate-x-1/2"
+          className={cn(
+            "z-6",
+            duo
+              ? "inset-x-5 bottom-safe-16"
+              : "bottom-7 left-1/2 w-110 -translate-x-1/2",
+          )}
         />
       </main>
 
@@ -385,7 +439,10 @@ export function PcApp() {
             <motion.div
               key={panel}
               layoutScroll
-              className="absolute inset-0 overflow-y-auto p-6"
+              className={cn(
+                "absolute inset-0 overflow-y-auto",
+                duo ? "p-5" : "p-6",
+              )}
               initial={{ opacity: 0, x: 22 }}
               animate={{
                 opacity: 1,
@@ -400,7 +457,7 @@ export function PcApp() {
                 <MultiPanel items={multiItems} />
               ) : item ? (
                 <ItemEditor
-                  pc
+                  pc={!duo}
                   item={item}
                   title={(name) => (
                     <h2 className="truncate font-bold text-20">{name}</h2>
@@ -419,13 +476,18 @@ export function PcApp() {
           </AnimatePresence>
         </div>
         {add && (
-          <div className="shrink-0 px-6 pt-3 pb-5">
+          <div className={cn("shrink-0 pt-3", duo ? "px-5 pb-3" : "px-6 pb-5")}>
             <TextButton onClick={() => ui.open({ name: "register" })}>
               候補にない食材を登録
             </TextButton>
           </div>
         )}
-        <div className="shrink-0 border-line border-t px-6 pt-5 pb-6">
+        <div
+          className={cn(
+            "shrink-0 border-line border-t",
+            duo ? "px-5 pt-3 pb-safe-16" : "px-6 pt-5 pb-6",
+          )}
+        >
           {add ? (
             <div className="flex gap-2.5">
               <Button variant="sub" className="w-24" onClick={() => ui.close()}>
@@ -475,12 +537,12 @@ export function PcApp() {
         </div>
       </section>
 
-      <Dialogs />
+      <Dialogs duo={duo} />
     </div>
   );
 }
 
-function Dialogs() {
+function Dialogs({ duo }: { duo: boolean }) {
   const { ui } = usePantry();
   const layer = useUi((s) => s.layers.at(-1));
   const top = layer?.name;
@@ -492,7 +554,7 @@ function Dialogs() {
     top === "delete";
   return (
     <>
-      <AnimatePresence>
+      <AnimatePresence initial={false}>
         {open && (
           <motion.div
             key="scrim"
@@ -504,16 +566,16 @@ function Dialogs() {
           />
         )}
       </AnimatePresence>
-      <AnimatePresence>
+      <AnimatePresence initial={false}>
         {layer?.name === "register" && (
           <Dialog
             key="register"
             title="候補にない食材を登録"
             onClose={close}
-            className="w-140"
+            className={duo ? "w-190" : "w-140"}
           >
             <div className="px-7 pt-0.5 pb-6">
-              <RegisterForm id="register-pc" place={layer.place} pc />
+              <RegisterForm id="register-pc" place={layer.place} pc={!duo} />
               <div className="mt-6 flex justify-end gap-3">
                 <Button variant="sub" className="w-30" onClick={close}>
                   やめる
@@ -530,7 +592,7 @@ function Dialogs() {
             <div className="px-7 pb-7">
               <SettingsBody
                 pc
-                onQr={() => ui.open({ name: "qr" })}
+                onQr={duo ? undefined : () => ui.open({ name: "qr" })}
                 onDelete={() => ui.replace({ name: "delete" })}
               />
             </div>
@@ -581,7 +643,7 @@ function SearchBox({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className={cn(fieldBox, "h-10 w-75")}>
+    <div className={cn(fieldBox, "h-10 pointer-coarse:h-11 w-75")}>
       <SearchIcon className="shrink-0" />
       <input
         type="text"
@@ -597,7 +659,7 @@ function SearchBox({
           type="button"
           aria-label="検索をやめる"
           onClick={() => onChange("")}
-          className="-mr-2.5 flex size-7.5 shrink-0 items-center justify-center rounded-lg hover:bg-[#f0f0f0]"
+          className="-mr-2.5 flex size-7.5 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-lg hover:bg-[#f0f0f0]"
         >
           <CloseIcon />
         </button>

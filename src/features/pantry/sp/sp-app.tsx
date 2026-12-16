@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { Dialog } from "radix-ui";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Button, IconButton, TextButton } from "@/components/ui/button";
 import { bareInput, fieldBox } from "@/components/ui/field";
 import { GearIcon, PlusIcon, SearchIcon } from "@/components/ui/icons";
@@ -27,6 +27,7 @@ import { Toast } from "../components/toast";
 import { ViewSwitch } from "../components/view-switch";
 import { usePantry, useUi } from "../state/provider";
 import type { Layer, LayerName, View } from "../state/ui";
+import { useKept } from "../state/use-kept";
 import { useCategoryScroll } from "../use-category-scroll";
 import { useDragSelect } from "../use-drag-select";
 import { useCandidates, useInventory } from "../use-lists";
@@ -57,92 +58,94 @@ export function SpApp() {
   const close = () => ui.close();
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-[#000]">
-      <Backdrop behind={behind}>
-        <Home selected={item?.id} />
-        <AnimatePresence>
-          {find(layers, "search") && <Search key="search" />}
-        </AnimatePresence>
-      </Backdrop>
+    <div className="fixed inset-0 bg-white pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+      <div className="relative h-full overflow-hidden bg-[#000]">
+        <Backdrop behind={behind}>
+          <Home selected={item?.id} />
+          <AnimatePresence initial={false}>
+            {find(layers, "search") && <Search key="search" />}
+          </AnimatePresence>
+        </Backdrop>
 
-      <AnimatePresence>
-        {add && (
-          <Screen
-            key={`add-${add.id}`}
-            from="cover"
-            label="食材を追加"
-            behind={register ? "push" : null}
-          >
-            <AddScreen query={add.query} place={add.place} />
-          </Screen>
-        )}
-        {register && (
-          <Screen key="register" from="push" label="候補にない食材を登録">
-            <RegisterScreen place={register.place} />
-          </Screen>
-        )}
-        {settings && (
-          <Screen key="settings" from="push" label="設定">
-            <div className="flex h-full flex-col">
-              <ScreenHeader title="設定" back="在庫一覧" onBack={close} />
-              <div className="flex-1 overflow-y-auto px-4 pb-safe-40">
-                <SettingsBody onDelete={() => ui.open({ name: "delete" })} />
+        <AnimatePresence initial={false}>
+          {add && (
+            <Screen
+              key={`add-${add.id}`}
+              from="cover"
+              label="食材を追加"
+              behind={register ? "push" : null}
+            >
+              <AddScreen query={add.query} place={add.place} />
+            </Screen>
+          )}
+          {register && (
+            <Screen key="register" from="push" label="候補にない食材を登録">
+              <RegisterScreen place={register.place} />
+            </Screen>
+          )}
+          {settings && (
+            <Screen key="settings" from="push" label="設定">
+              <div className="flex h-full flex-col">
+                <ScreenHeader title="設定" back="在庫一覧" onBack={close} />
+                <div className="flex-1 overflow-y-auto px-4 pb-safe-40">
+                  <SettingsBody onDelete={() => ui.open({ name: "delete" })} />
+                </div>
               </div>
-            </div>
-          </Screen>
-        )}
-      </AnimatePresence>
+            </Screen>
+          )}
+        </AnimatePresence>
 
-      <AnimatePresence>
-        {item && (
-          <Sheet key={`item-${item.id}`} onClose={close}>
-            <ItemEditor
-              item={item}
-              title={(name) => (
-                <Dialog.Title className="truncate font-bold text-18">
-                  {name}
-                </Dialog.Title>
-              )}
-              onSave={(state, due) => {
-                ui.close();
-                setTimeout(
-                  () => actions.saveItem(item, state, due),
-                  AFTER_SHEET,
-                );
-              }}
-              onRemove={() => {
-                ui.close();
-                setTimeout(() => actions.removeItems([item]), AFTER_SHEET);
-              }}
-            />
-          </Sheet>
-        )}
-        {find(layers, "multi") && multiItems.length > 0 && (
-          <Sheet key="multi" onClose={close}>
-            <MultiEditor
-              count={multiItems.length}
-              onSave={(state) => {
-                ui.close();
-                setTimeout(
-                  () => actions.saveMany(multiItems, state),
-                  AFTER_SHEET,
-                );
-              }}
-            />
-          </Sheet>
-        )}
-        {find(layers, "delete") && (
-          <Sheet key="delete" onClose={close}>
-            <Dialog.Title className="mt-2 text-center font-bold text-18">
-              {DELETE_TITLE}
-            </Dialog.Title>
-            <p className="mt-3 text-center text-15 text-ink-2 leading-[1.6]">
-              {DELETE_TEXT}
-            </p>
-            <DeleteActions onCancel={close} />
-          </Sheet>
-        )}
-      </AnimatePresence>
+        <AnimatePresence initial={false}>
+          {item && (
+            <Sheet key={`item-${item.id}`} onClose={close}>
+              <ItemEditor
+                item={item}
+                title={(name) => (
+                  <Dialog.Title className="truncate font-bold text-18">
+                    {name}
+                  </Dialog.Title>
+                )}
+                onSave={(state, due) => {
+                  ui.close();
+                  setTimeout(
+                    () => actions.saveItem(item, state, due),
+                    AFTER_SHEET,
+                  );
+                }}
+                onRemove={() => {
+                  ui.close();
+                  setTimeout(() => actions.removeItems([item]), AFTER_SHEET);
+                }}
+              />
+            </Sheet>
+          )}
+          {find(layers, "multi") && multiItems.length > 0 && (
+            <Sheet key="multi" onClose={close}>
+              <MultiEditor
+                count={multiItems.length}
+                onSave={(state) => {
+                  ui.close();
+                  setTimeout(
+                    () => actions.saveMany(multiItems, state),
+                    AFTER_SHEET,
+                  );
+                }}
+              />
+            </Sheet>
+          )}
+          {find(layers, "delete") && (
+            <Sheet key="delete" onClose={close}>
+              <Dialog.Title className="mt-2 text-center font-bold text-18">
+                {DELETE_TITLE}
+              </Dialog.Title>
+              <p className="mt-3 text-center text-15 text-ink-2 leading-[1.6]">
+                {DELETE_TEXT}
+              </p>
+              <DeleteActions onCancel={close} />
+            </Sheet>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }
@@ -160,7 +163,11 @@ function Home({ selected }: { selected?: string }) {
   const bought = useUi((s) => s.bought);
   const toast = useUi((s) => s.toast);
   const inventory = useInventory();
-  const scroll = useCategoryScroll(inventory.shownCategories, { tail: true });
+  const scroll = useCategoryScroll("home", inventory.shownCategories, {
+    tail: true,
+  });
+  const { restore } = scroll;
+  useLayoutEffect(() => void restore(), [restore]);
   const sync = useListSync();
   usePullToSync(scroll.ref, sync);
   const buying = view === "buy";
@@ -187,33 +194,37 @@ function Home({ selected }: { selected?: string }) {
 
   return (
     <div className="absolute inset-0 flex flex-col bg-white pt-[env(safe-area-inset-top)]">
-      <header className="flex h-[max(3.5rem,54px)] shrink-0 items-center pr-1 pl-4">
-        <h1 className="whitespace-nowrap font-bold text-19">{APP_NAME}</h1>
-        <div className="ml-2.5">
-          <SyncAlert />
+      <div className="shrink-0 short:flex short:items-center">
+        <header className="flex h-[max(3.5rem,54px)] short:contents items-center pr-1 pl-4">
+          <h1 className="short:ml-4 whitespace-nowrap font-bold text-19">
+            {APP_NAME}
+          </h1>
+          <div className="ml-2.5">
+            <SyncAlert />
+          </div>
+          <IconButton
+            className="short:order-2 ml-auto short:ml-0 size-[max(3.125rem,48px)]"
+            aria-label="在庫を探す"
+            onClick={() => ui.open({ name: "search" })}
+          >
+            <SearchIcon className="size-[max(1.5rem,24px)]" />
+          </IconButton>
+          <IconButton
+            className="short:order-2 short:mr-1 size-[max(3.125rem,48px)]"
+            aria-label="設定"
+            onClick={() => ui.open({ name: "settings" })}
+          >
+            <GearIcon className="size-[max(1.625rem,26px)]" />
+          </IconButton>
+        </header>
+        <div className="short:order-1 short:min-w-0 short:flex-1 px-4 short:px-2 pt-0.5 short:pt-1">
+          <ViewSwitch
+            value={view}
+            buy={inventory.buy}
+            due={inventory.due}
+            onChange={change}
+          />
         </div>
-        <IconButton
-          className="ml-auto size-[max(3.125rem,48px)]"
-          aria-label="在庫を探す"
-          onClick={() => ui.open({ name: "search" })}
-        >
-          <SearchIcon className="size-[max(1.5rem,24px)]" />
-        </IconButton>
-        <IconButton
-          className="size-[max(3.125rem,48px)]"
-          aria-label="設定"
-          onClick={() => ui.open({ name: "settings" })}
-        >
-          <GearIcon className="size-[max(1.625rem,26px)]" />
-        </IconButton>
-      </header>
-      <div className="shrink-0 px-4 pt-0.5">
-        <ViewSwitch
-          value={view}
-          buy={inventory.buy}
-          due={inventory.due}
-          onChange={change}
-        />
       </div>
       <CategoryTabs
         id="home"
@@ -331,7 +342,7 @@ function Home({ selected }: { selected?: string }) {
 
 function Search() {
   const { ui, today } = usePantry();
-  const [query, setQuery] = useState("");
+  const query = useUi((s) => s.query);
   const { items, headCounts } = useInventory(query);
   const input = useRef<HTMLInputElement>(null);
   const word = query.trim();
@@ -362,7 +373,7 @@ function Search() {
             autoComplete="off"
             aria-label="在庫を探す"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => ui.setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                 e.currentTarget.blur();
@@ -419,40 +430,47 @@ function AddScreen({
 }) {
   const { ui, actions, today } = usePantry();
   const layers = useUi((s) => s.layers);
-  const [query, setQuery] = useState(initial);
+  const [query, setQuery] = useKept("add", initial);
   const c = useCandidates(query);
-  const scroll = useCategoryScroll(c.categories, { tail: true });
-  const { toTop, showPlace } = scroll;
+  const scroll = useCategoryScroll("add", c.categories, { tail: true });
+  const { toTop, showPlace, restore } = scroll;
   const keys = c.picked.map((p) => p.key);
   useDragSelect(scroll.ref, keys, ui.togglePick);
 
+  const opened = useRef(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: 開いた時と、語を変えた時だけ動かす
-  useLayoutEffect(
-    () => (place && !query ? showPlace(place) : toTop()),
-    [query],
-  );
+  useLayoutEffect(() => {
+    const first = !opened.current;
+    opened.current = true;
+    if (first && restore()) return;
+    if (place && !query) showPlace(place);
+    else toTop();
+  }, [query]);
 
   return (
     <div className="flex h-full flex-col">
-      <ScreenHeader
-        title="食材を追加"
-        back="閉じる"
-        close
-        onBack={() => ui.close()}
-      />
-      <div className="shrink-0 px-4 pt-2.5">
-        <div className={cn(fieldBox, "h-10.5")}>
-          <SearchIcon className="shrink-0" />
-          <input
-            type="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            aria-label="候補から探す"
-            placeholder="候補から探す"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className={cn(bareInput, "placeholder:text-15")}
-          />
+      <div className="shrink-0 short:flex short:items-center">
+        <ScreenHeader
+          title="食材を追加"
+          back="閉じる"
+          close
+          onBack={() => ui.close()}
+          className="short:flex-1 short:border-b-0"
+        />
+        <div className="px-4 pt-2.5 short:w-70 short:pt-1">
+          <div className={cn(fieldBox, "h-10.5")}>
+            <SearchIcon className="shrink-0" />
+            <input
+              type="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              aria-label="候補から探す"
+              placeholder="候補から探す"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className={cn(bareInput, "placeholder:text-15")}
+            />
+          </div>
         </div>
       </div>
       <CategoryTabs
@@ -502,8 +520,8 @@ function AddScreen({
           )}
         </motion.div>
       </CategoryPager>
-      <div className="shrink-0 border-line-bar border-t bg-white px-4 pt-1 pb-safe-16">
-        <div className="flex items-center justify-between gap-4">
+      <div className="shrink-0 border-line-bar border-t bg-white px-4 pt-1 short:flex short:items-center short:gap-6 short:pt-2 short:pb-safe-8 pb-safe-16">
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-4">
           <p aria-live="polite" className="min-w-0 truncate font-bold text-14">
             {c.picked
               .slice(0, 2)
@@ -520,7 +538,7 @@ function AddScreen({
         </div>
         <AddButton
           count={c.picked.length}
-          className="mt-0.5 w-full"
+          className="mt-0.5 short:mt-0 w-full short:w-50"
           onClick={() => {
             ui.close(layers.length);
             actions.addPicked(AFTER_COVER);

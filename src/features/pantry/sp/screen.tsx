@@ -91,14 +91,21 @@ export function ScreenHeader({
   back,
   close,
   onBack,
+  className,
 }: {
   title: string;
   back: string;
   close?: boolean;
   onBack: () => void;
+  className?: string;
 }) {
   return (
-    <header className="relative shrink-0 border-line border-b pt-[env(safe-area-inset-top)]">
+    <header
+      className={cn(
+        "relative shrink-0 border-line border-b pt-[env(safe-area-inset-top)]",
+        className,
+      )}
+    >
       <div className="relative flex h-[max(3.25rem,50px)] items-center justify-center">
         <button
           type="button"

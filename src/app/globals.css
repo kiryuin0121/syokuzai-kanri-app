@@ -55,6 +55,15 @@
   --font-sans: var(--font-biz), "BIZ UDPGothic", "Yu Gothic UI", sans-serif;
 }
 
+/* 横に長く、縦の短い画面（閉じた iPhone Duo や、ほかのスマホを横にした時） */
+@custom-variant short (@media (max-width: 1023px) and (min-width: 540px) and (
+    max-height: 499px
+  ));
+/* iPhone Duo を開いて横にした大きさ（use-layout.tsx の DUO と同じ） */
+@custom-variant duo (@media (min-width: 900px) and (max-width: 1023px) and (
+    min-height: 500px
+  ));
+
 @layer base {
   /*
    * 寸法はすべて rem で書き、1rem を画面の大きさに合わせて変える。
@@ -64,6 +73,9 @@
   html {
     color-scheme: light;
     font-size: clamp(14.5px, min(100vw / 23.4375, 8px + 0.985lvh), 18.5px);
+    @variant duo {
+      font-size: clamp(14.5px, 100vw / 63.4, 16px);
+    }
     @variant pc {
       font-size: clamp(14px, min(100vw / 90, 8px + 1vh), 20px);
     }

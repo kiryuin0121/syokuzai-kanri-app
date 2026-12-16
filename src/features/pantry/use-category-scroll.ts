@@ -9,6 +9,10 @@ import {
   useState,
 } from "react";
 import { spring } from "@/lib/springs";
+import { usePantry } from "./state/provider";
+
+/** 画面の先頭にある品と、その品までの間 */
+type Anchor = { key: string; gap: number };
 
 const rem = () =>
   Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -18,6 +22,8 @@ const rem = () =>
  * tail を渡すと、最後の分類も画面の一番上まで来るように、下の余白の大きさを --tail に入れる。
  */
 export function useCategoryScroll(
+  /** 配置が変わった時に、見ていた位置を引き継ぐための名前 */
+  name: "home" | "add",
   categories: string[],
   { tail = false }: { tail?: boolean } = {},
 ) {
@@ -25,6 +31,11 @@ export function useCategoryScroll(
   const [current, setCurrent] = useState<string | undefined>(categories[0]);
   const moving = useRef<ReturnType<typeof animate> | null>(null);
   const reduced = useReducedMotion();
+  const { kept } = usePantry().ui;
+  const slot = `${name}:scroll`;
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** 引き継いで合わせた位置。ここから動くまでは、覚えた品を変えない */
+  const restored = useRef<number | null>(null);
 
   const key = categories.join("\n");
 
@@ -63,6 +74,57 @@ export function useCategoryScroll(
     [sections, offset],
   );
 
+  /** 先頭に見えている品を覚える */
+  const remember = useCallback(() => {
+    const box = ref.current;
+    if (!box?.isConnected || box.inert || box.closest("[inert]")) return;
+    const top = box.scrollTop;
+    if (restored.current !== null && Math.abs(top - restored.current) < 2) {
+      return;
+    }
+    restored.current = null;
+    if (top <= 0) {
+      kept.delete(slot);
+      return;
+    }
+    for (const el of box.querySelectorAll<HTMLElement>("[data-key]")) {
+      const at = offset(el);
+      if (at + el.offsetHeight / 2 < top) continue;
+      kept.set(slot, { key: el.dataset.key ?? "", gap: at - top });
+      return;
+    }
+  }, [kept, slot, offset]);
+
+  /** 覚えた品が先頭に来るように合わせる。覚えていなければ false */
+  const restore = useCallback(() => {
+    const box = ref.current;
+    const anchor = kept.get(slot) as Anchor | undefined;
+    const el =
+      anchor && box?.querySelector(`[data-key="${CSS.escape(anchor.key)}"]`);
+    if (!box || !anchor || !(el instanceof HTMLElement)) return false;
+    box.scrollTop = offset(el) - anchor.gap;
+    restored.current = box.scrollTop;
+    return true;
+  }, [kept, slot, offset]);
+
+  // 端末の開閉や回転で列の数が変わっても、見ていた品を先頭に保つ
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    let width = box.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (box.clientWidth === width) return;
+      width = box.clientWidth;
+      clearTimeout(timer.current);
+      restore();
+    });
+    observer.observe(box);
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer.current);
+    };
+  }, [restore]);
+
   const read = useCallback(() => {
     const box = ref.current;
     if (!box || moving.current) return;
@@ -77,6 +139,12 @@ export function useCategoryScroll(
   }, [sections, offset]);
 
   useEffect(read, [read]);
+
+  const onScroll = useCallback(() => {
+    read();
+    clearTimeout(timer.current);
+    timer.current = setTimeout(remember, 120);
+  }, [read, remember]);
 
   // はじめに見せる位置を決める前に、余白を入れておく
   useLayoutEffect(() => {
@@ -174,8 +242,9 @@ export function useCategoryScroll(
     showPlace,
     topOf,
     toTop,
+    restore,
     /** スクロールする箱に渡す。指やホイールが入ったら、自動の移動をやめる */
-    scroller: { ref, onScroll: read, onWheel: stop, onTouchStart: stop },
+    scroller: { ref, onScroll, onWheel: stop, onTouchStart: stop },
   };
 }
 

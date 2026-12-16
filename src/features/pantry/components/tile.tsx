@@ -13,7 +13,7 @@ import { EXIT, SPRING } from "@/lib/springs";
 import { dueLabel, isDueSoon } from "../date";
 import { normalize } from "../model";
 import { type ItemState, STATE_LABEL } from "../schema";
-import { useIsPc } from "../use-is-pc";
+import { useLayout } from "../use-layout";
 import { FoodImage } from "./food-image";
 
 export type TileProps = {
@@ -55,7 +55,7 @@ export function Tile({
   toggle,
   onPress,
 }: TileProps) {
-  const pc = useIsPc();
+  const pc = useLayout() === "pc";
   const state = given ?? "aru";
   const shown = bought ? "aru" : state;
   const soon = isDueSoon(due, today);
@@ -167,7 +167,8 @@ export function Tile({
           aria-label={`${name}を選ぶ`}
           aria-pressed={mark === "check"}
           className={cn(
-            "absolute top-0 left-0 size-8 rounded-tile transition-opacity duration-150",
+            // 指では、品の角を押しただけで選んでしまわないようにする
+            "pointer-coarse:pointer-events-none absolute top-0 left-0 size-8 rounded-tile transition-opacity duration-150",
             mark
               ? "opacity-100"
               : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100",

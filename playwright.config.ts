@@ -26,6 +26,12 @@ export default defineConfig({
       use: { ...devices["Pixel 7"], viewport: { width: 375, height: 812 } },
     },
     {
+      // iPhone Duo を開いて横にした、Safari の表示の大きさ
+      name: "duo",
+      testMatch: /duo\.spec\.ts/,
+      use: { ...devices["Pixel 7"], viewport: { width: 951, height: 585 } },
+    },
+    {
       name: "pc",
       testMatch: /(pc|auth)\.spec\.ts/,
       use: {

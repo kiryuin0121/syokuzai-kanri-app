@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { TextButton } from "@/components/ui/button";
@@ -47,7 +47,7 @@ export function RegisterForm({
     formState: { errors },
   } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: {
+    defaultValues: (ui.kept.get("register") as Values | undefined) ?? {
       name: "",
       place: initialPlace,
       icon: null,
@@ -55,9 +55,12 @@ export function RegisterForm({
       due: null,
     },
   });
-  const name = useWatch({ control, name: "name" });
-  const icon = useWatch({ control, name: "icon" });
-  const place = useWatch({ control, name: "place" });
+  const values = useWatch({ control }) as Values;
+  const { name, icon, place } = values;
+  // 端末の開閉で配置が変わっても、入力を引き継ぐ
+  useEffect(() => {
+    ui.kept.set("register", values);
+  }, [ui, values]);
   const [picking, setPicking] = useState(false);
 
   const similar = similarCandidate(
@@ -83,152 +86,162 @@ export function RegisterForm({
   });
 
   return (
-    <form id={id} onSubmit={submit} noValidate>
-      <Label htmlFor={`${id}-name`}>名前</Label>
-      <div className={fieldBox}>
-        <input
-          id={`${id}-name`}
-          type="text"
-          autoComplete="off"
-          // biome-ignore lint/a11y/noAutofocus: 開いたらすぐ名前を打つ画面
-          autoFocus={pc}
-          aria-invalid={!!errors.name}
-          aria-describedby={`${id}-name-error`}
-          className={bareInput}
-          {...register("name")}
+    <form
+      id={id}
+      onSubmit={submit}
+      noValidate
+      className="duo:grid short:grid duo:grid-cols-2 short:grid-cols-2 duo:gap-x-8 short:gap-x-6"
+    >
+      <div className="min-w-0">
+        <Label htmlFor={`${id}-name`}>名前</Label>
+        <div className={fieldBox}>
+          <input
+            id={`${id}-name`}
+            type="text"
+            autoComplete="off"
+            // biome-ignore lint/a11y/noAutofocus: 開いたらすぐ名前を打つ画面
+            autoFocus={pc}
+            aria-invalid={!!errors.name}
+            aria-describedby={`${id}-name-error`}
+            className={bareInput}
+            {...register("name")}
+          />
+        </div>
+        <FieldError id={`${id}-name-error`}>{errors.name?.message}</FieldError>
+
+        <AnimatePresence initial={false}>
+          {similar && (
+            <motion.div
+              key={similar.id}
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={SPRING.move}
+              className="overflow-hidden"
+            >
+              <div className="mt-2 flex items-center gap-3 rounded-input border border-line bg-side px-3 py-2.5">
+                <FoodImage icon={similar.icon} name={similar.name} size={32} />
+                <div>
+                  <p className="mb-[3px] text-12 text-ink-2">候補にあります</p>
+                  <p>{similar.name}</p>
+                </div>
+                <TextButton
+                  className="ml-auto font-bold"
+                  onClick={() => {
+                    if (!ui.store.getState().picks.includes(similar.id)) {
+                      ui.togglePick(similar.id);
+                    }
+                    ui.close();
+                  }}
+                >
+                  {similar.name}を選ぶ
+                </TextButton>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <Label htmlFor={`${id}-place`}>分類</Label>
+        <div className={fieldBox}>
+          <select
+            id={`${id}-place`}
+            aria-invalid={!!errors.place}
+            aria-describedby={`${id}-place-error`}
+            className={cn(bareInput, "pr-6", !place && "text-ink-2")}
+            {...register("place")}
+          >
+            <option value="" disabled>
+              選んでください
+            </option>
+            {PLACES.map((p) => (
+              <option key={placeKey(p)} value={placeKey(p)}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+          <DownIcon className="pointer-events-none absolute right-3.5" />
+        </div>
+        <FieldError id={`${id}-place-error`}>
+          {errors.place?.message}
+        </FieldError>
+
+        <p className="mt-4.5 mb-2 font-bold text-14">絵</p>
+        <div className="flex items-center gap-3.5">
+          <motion.span
+            key={icon ?? [...name.trim()][0] ?? ""}
+            initial={{ scale: 0.8 }}
+            animate={{ scale: 1 }}
+            transition={SPRING.pop}
+          >
+            <FoodImage icon={icon} name={name} size={52} />
+          </motion.span>
+          <TextButton
+            aria-expanded={picking}
+            onClick={() => setPicking((v) => !v)}
+          >
+            {picking ? "閉じる" : "変える"}
+          </TextButton>
+        </div>
+        <AnimatePresence initial={false}>
+          {picking && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={SPRING.move}
+              className="overflow-hidden"
+            >
+              <ul className="mt-2.5 grid max-h-46 grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] gap-1.5 overflow-y-auto overscroll-contain rounded-input border border-line p-2">
+                {[null, ...ICONS].map((v) => (
+                  <li key={v ?? "initial"}>
+                    <button
+                      type="button"
+                      aria-pressed={icon === v}
+                      aria-label={
+                        v ? `${CATALOG_BY_ID.get(v)?.name}の絵` : "名前の頭文字"
+                      }
+                      onClick={() => {
+                        setValue("icon", v);
+                        setPicking(false);
+                      }}
+                      className={cn(
+                        "flex aspect-square w-full items-center justify-center rounded-tile outline-[1.5px] -outline-offset-[1.5px]",
+                        icon === v
+                          ? "outline-[3px] -outline-offset-[3px] outline-ink"
+                          : "outline-transparent hover:outline-control",
+                      )}
+                    >
+                      <FoodImage icon={v} name={name} size={36} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+      <div className="min-w-0">
+        <p className="mt-4.5 mb-2 font-bold text-14">最初の状態</p>
+        <Controller
+          control={control}
+          name="state"
+          render={({ field }) => (
+            <StateOptions
+              label="最初の状態"
+              value={field.value}
+              onChange={field.onChange}
+              food={{ icon, name }}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="due"
+          render={({ field }) => (
+            <DueField value={field.value} onChange={field.onChange} />
+          )}
         />
       </div>
-      <FieldError id={`${id}-name-error`}>{errors.name?.message}</FieldError>
-
-      <AnimatePresence initial={false}>
-        {similar && (
-          <motion.div
-            key={similar.id}
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={SPRING.move}
-            className="overflow-hidden"
-          >
-            <div className="mt-2 flex items-center gap-3 rounded-input border border-line bg-side px-3 py-2.5">
-              <FoodImage icon={similar.icon} name={similar.name} size={32} />
-              <div>
-                <p className="mb-[3px] text-12 text-ink-2">候補にあります</p>
-                <p>{similar.name}</p>
-              </div>
-              <TextButton
-                className="ml-auto font-bold"
-                onClick={() => {
-                  if (!ui.store.getState().picks.includes(similar.id)) {
-                    ui.togglePick(similar.id);
-                  }
-                  ui.close();
-                }}
-              >
-                {similar.name}を選ぶ
-              </TextButton>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <Label htmlFor={`${id}-place`}>分類</Label>
-      <div className={fieldBox}>
-        <select
-          id={`${id}-place`}
-          aria-invalid={!!errors.place}
-          aria-describedby={`${id}-place-error`}
-          className={cn(bareInput, "pr-6", !place && "text-ink-2")}
-          {...register("place")}
-        >
-          <option value="" disabled>
-            選んでください
-          </option>
-          {PLACES.map((p) => (
-            <option key={placeKey(p)} value={placeKey(p)}>
-              {p.label}
-            </option>
-          ))}
-        </select>
-        <DownIcon className="pointer-events-none absolute right-3.5" />
-      </div>
-      <FieldError id={`${id}-place-error`}>{errors.place?.message}</FieldError>
-
-      <p className="mt-4.5 mb-2 font-bold text-14">絵</p>
-      <div className="flex items-center gap-3.5">
-        <motion.span
-          key={icon ?? [...name.trim()][0] ?? ""}
-          initial={{ scale: 0.8 }}
-          animate={{ scale: 1 }}
-          transition={SPRING.pop}
-        >
-          <FoodImage icon={icon} name={name} size={52} />
-        </motion.span>
-        <TextButton
-          aria-expanded={picking}
-          onClick={() => setPicking((v) => !v)}
-        >
-          {picking ? "閉じる" : "変える"}
-        </TextButton>
-      </div>
-      <AnimatePresence initial={false}>
-        {picking && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={SPRING.move}
-            className="overflow-hidden"
-          >
-            <ul className="mt-2.5 grid max-h-46 grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] gap-1.5 overflow-y-auto overscroll-contain rounded-input border border-line p-2">
-              {[null, ...ICONS].map((v) => (
-                <li key={v ?? "initial"}>
-                  <button
-                    type="button"
-                    aria-pressed={icon === v}
-                    aria-label={
-                      v ? `${CATALOG_BY_ID.get(v)?.name}の絵` : "名前の頭文字"
-                    }
-                    onClick={() => {
-                      setValue("icon", v);
-                      setPicking(false);
-                    }}
-                    className={cn(
-                      "flex aspect-square w-full items-center justify-center rounded-tile outline-[1.5px] -outline-offset-[1.5px]",
-                      icon === v
-                        ? "outline-[3px] -outline-offset-[3px] outline-ink"
-                        : "outline-transparent hover:outline-control",
-                    )}
-                  >
-                    <FoodImage icon={v} name={name} size={36} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <p className="mt-4.5 mb-2 font-bold text-14">最初の状態</p>
-      <Controller
-        control={control}
-        name="state"
-        render={({ field }) => (
-          <StateOptions
-            label="最初の状態"
-            value={field.value}
-            onChange={field.onChange}
-            food={{ icon, name }}
-          />
-        )}
-      />
-      <Controller
-        control={control}
-        name="due"
-        render={({ field }) => (
-          <DueField value={field.value} onChange={field.onChange} />
-        )}
-      />
     </form>
   );
 }

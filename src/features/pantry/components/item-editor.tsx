@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import { Button, TextButton } from "@/components/ui/button";
 import type { Item, ItemState } from "../schema";
+import { useKept } from "../state/use-kept";
 import { DueField } from "./due-field";
 import { FoodImage } from "./food-image";
 import { StateOptions } from "./state-options";
@@ -21,9 +21,11 @@ export function ItemEditor({
   onSave: (state: ItemState, due: string | null) => void;
   onRemove: () => void;
 }) {
-  const [state, setState] = useState(item.state);
-  const [due, setDue] = useState(item.due);
-  return (
+  const [{ state, due }, set] = useKept("item", {
+    state: item.state,
+    due: item.due,
+  });
+  const body = (
     <>
       <div
         className={
@@ -47,14 +49,18 @@ export function ItemEditor({
       <StateOptions
         label="状態"
         value={state}
-        onChange={setState}
+        onChange={(state) => set({ state, due })}
         food={item}
       />
+    </>
+  );
+  const rest = (
+    <>
       <DueField
         value={due}
-        onChange={setDue}
+        onChange={(due) => set({ state, due })}
         className="h-11"
-        labelClassName={pc ? undefined : "mt-4"}
+        labelClassName={pc ? undefined : "mt-4 short:mt-1"}
       />
       <Button
         className={pc ? "mt-6 w-full" : "mt-5.5 w-full"}
@@ -66,5 +72,11 @@ export function ItemEditor({
         <TextButton onClick={onRemove}>一覧から外す</TextButton>
       </div>
     </>
+  );
+  return (
+    <div className="short:grid short:grid-cols-2 short:gap-6">
+      <div>{body}</div>
+      <div>{rest}</div>
+    </div>
   );
 }

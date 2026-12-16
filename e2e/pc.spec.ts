@@ -264,6 +264,7 @@ test("先頭でさらに上へスクロールすると同期し、最新なら�
   await page.mouse.move(600, 500);
 
   // 読んでから10秒たつのを待つ
+  await expect(page.getByRole("button", { name: "設定" })).toBeVisible();
   await page.waitForTimeout(10_500);
 
   // 少しだけなら、同期せずに元へ戻る

@@ -31,7 +31,7 @@ export function useWheelToSync(
       void list.sync();
       return true;
     }
-    list.setPhase("pull");
+    list.setPhase("wheel");
     list.moveTo(sum * RATIO);
     return false;
   });
