@@ -14,7 +14,7 @@
 - **应该看到**：做完后，屏幕上应该出现什么。
 - **如果不一样**：和你看到的不同时，怎么办。
 
-**最重要的一条：看到的和手册写的不一样时，请停下来，把截图发给 kiryuin，不要自己猜着继续。** 这不是你的错，多半是手册还不够清楚，你的反馈会让手册变得更好。
+**最重要的一条：看到的和手册写的不一样时，请停下来，把截图发给 kiryuin，不要自己猜着继续。**
 
 软件更新后，按钮的位置或名称可能与手册略有不同。意思相近的按钮，可以放心使用。
 
@@ -103,8 +103,6 @@ PS C:\Users\你的用户名>
 - [ ] **项目权限**：kiryuin 已经把你加为项目成员。如果收到 GitHub 的邀请邮件，请点击接受。
 - [ ] **`.env.development.local` 文件**：kiryuin 已经发给你。它相当于开发用数据库的钥匙，**不要发给别人，也不要把内容粘贴到聊天里**。
 
-> OpenAI 的支持地区列表中有日本，没有中国大陆和香港。在这些地区可能无法使用 Codex。
-
 ### 1-2. 安装 ChatGPT 桌面版
 
 **操作**：
@@ -172,7 +170,7 @@ winget install --id GitHub.cli -e
 winget install --id OpenJS.NodeJS.22 -e
 ```
 
-**`node -v` 显示的不是 `v22`（例如 `v26`）**：先卸载旧版本，再安装 22 版。
+**`node -v` 显示的不是 `v22`**：先卸载旧版本，再安装 22 版。
 
 1. 点开始菜单，输入“已安装的应用”并打开。
 2. 在列表里搜索 `Node.js`，点右边的 `…`，选择“卸载”。
@@ -224,12 +222,12 @@ gh auth status
 
 ### 1-5. 确认项目文件夹
 
-项目文件夹应该在 `C:\Users\Alexi\syokuzai-kanri-app`。
+项目文件夹应该在你的用户文件夹里，名字是 `syokuzai-kanri-app`（完整路径是 `C:\Users\你的用户名\syokuzai-kanri-app`）。
 
 **操作**：按 `Win + E` 打开资源管理器，在地址栏粘贴下面的路径并按 `Enter`：
 
 ```text
-C:\Users\Alexi\syokuzai-kanri-app
+%USERPROFILE%\syokuzai-kanri-app
 ```
 
 **情况 A：能打开文件夹，里面有 `package.json`、`src` 等文件。**
@@ -237,7 +235,7 @@ C:\Users\Alexi\syokuzai-kanri-app
 不要删除，也不要重新下载。在 PowerShell 中运行下面两条，检查它连接的是正确的项目：
 
 ```powershell
-cd C:\Users\Alexi\syokuzai-kanri-app
+cd $env:USERPROFILE\syokuzai-kanri-app
 ```
 
 ```powershell
@@ -262,8 +260,6 @@ gh repo clone kiryuin0121/syokuzai-kanri-app
 
 **应该看到**：出现 `Cloning into 'syokuzai-kanri-app'...`，最后回到 `PS C:\...>`。文件夹会出现在 `C:\Users\你的用户名\syokuzai-kanri-app`。
 
-如果你的用户名不是 `Alexi`，后面所有的路径，请把 `Alexi` 换成你的用户名。
-
 **如果不一样**：提示没有权限（403、Permission denied、Repository not found），说明还没接受 GitHub 的邀请，或登录的账号不对。检查邮箱里的邀请邮件，并重新做 1-4。
 
 ### 1-6. 放入 `.env.development.local` 文件
@@ -283,7 +279,7 @@ gh repo clone kiryuin0121/syokuzai-kanri-app
 然后在 PowerShell 里运行（只检查文件在不在，不会显示内容）：
 
 ```powershell
-cd C:\Users\Alexi\syokuzai-kanri-app
+cd $env:USERPROFILE\syokuzai-kanri-app
 ```
 
 ```powershell
@@ -300,7 +296,7 @@ Test-Path .env.development.local
 
 1. 打开 **ChatGPT** 桌面版，选择 **Codex**（在左侧边栏，或界面上方的切换处）。
 2. 按键盘上的 `Ctrl + O`（或点击“Add new project”之类的按钮）。
-3. 在弹出的选择文件夹窗口里，在上方地址栏粘贴 `C:\Users\Alexi\syokuzai-kanri-app`，按 `Enter`，再点“选择文件夹”。
+3. 在弹出的选择文件夹窗口里，在上方地址栏粘贴 `%USERPROFILE%\syokuzai-kanri-app`，按 `Enter`，再点“选择文件夹”。如果打不开，就一层一层点开：此电脑 → C 盘 → 用户 → 你的用户名 → `syokuzai-kanri-app`。
 
 **应该看到**：项目名称 `syokuzai-kanri-app` 出现在 Codex 的侧边栏或输入框附近。
 
@@ -579,7 +575,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1
 安装后，**重新打开 PowerShell**，逐行运行：
 
 ```powershell
-cd C:\Users\Alexi\syokuzai-kanri-app
+cd $env:USERPROFILE\syokuzai-kanri-app
 ```
 
 ```powershell
