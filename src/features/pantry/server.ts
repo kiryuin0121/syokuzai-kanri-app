@@ -6,7 +6,7 @@ import {
   Prisma,
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { compareItems, withCatalogIcon } from "./catalog";
+import { compareItems, withCatalog } from "./catalog";
 import { RECENT_LIMIT } from "./model";
 import {
   type addSchema,
@@ -22,7 +22,7 @@ import {
 type Tx = Prisma.TransactionClient;
 
 const toItem = (r: ItemRow): Item =>
-  withCatalogIcon({
+  withCatalog({
     id: r.id,
     candidateId: r.candidateId,
     name: r.name,
@@ -37,7 +37,7 @@ const toItem = (r: ItemRow): Item =>
 
 const toPastItem = (json: unknown) => {
   const item = itemSchema.nullable().parse(json);
-  return item && withCatalogIcon(item);
+  return item && withCatalog(item);
 };
 
 const toChange = (r: ChangeRow): Change => ({

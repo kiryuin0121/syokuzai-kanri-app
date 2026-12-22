@@ -1,9 +1,9 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CATALOG, CATALOG_BY_ID, withCatalogIcon } from "../catalog";
+import { CATALOG, CATALOG_BY_ID, isPlace, withCatalog } from "../catalog";
 import { dueLabel, isDueSoon, toDay } from "../date";
 import { applyOp, countToBuy, matches, similarCandidate } from "../model";
-import type { Op, Snapshot } from "../schema";
+import { addSchema, type Op, type Snapshot } from "../schema";
 
 const AT = "2026-12-15T03:00:00.000Z";
 const uuid = () => crypto.randomUUID();
@@ -123,8 +123,77 @@ it("すべての候補に絵のファイルがある", () => {
   expect(missing).toEqual([]);
 });
 
-it("候補の品の絵は目録で決まり、自分で登録した品の絵は変わらない", () => {
+it("候補の品の絵と分類は目録で決まり、自分で登録した品は変わらない", () => {
   const icon = null;
-  expect(withCatalogIcon({ candidateId: "renkon", icon }).icon).toBe("renkon");
-  expect(withCatalogIcon({ candidateId: null, icon }).icon).toBeNull();
+  const old = { icon, category: "調味料・油・粉", subcategory: null };
+  expect(withCatalog({ candidateId: "renkon", ...old })).toMatchObject({
+    icon: "renkon",
+    category: "野菜",
+    subcategory: "根もの・いも",
+  });
+  expect(withCatalog({ candidateId: "jam", ...old })).toMatchObject({
+    category: "主食",
+    subcategory: "パン",
+  });
+  const mine = {
+    candidateId: null,
+    icon,
+    category: "野菜",
+    subcategory: "葉もの",
+  };
+  expect(withCatalog(mine)).toEqual(mine);
+});
+
+it("なくなった分類にある自分の品は、今の分類へ移る", () => {
+  const item = { candidateId: null, icon: null, subcategory: null };
+  expect(withCatalog({ ...item, category: "冷凍" })).toMatchObject({
+    category: "冷凍食品",
+    subcategory: null,
+  });
+  expect(withCatalog({ ...item, category: "乾物・海藻・漬物" })).toMatchObject({
+    category: "乾物・漬物",
+    subcategory: "乾物",
+  });
+});
+
+it("自分で登録した品が置かれうる分類は、すべて今の分類にある", () => {
+  for (const category of [
+    "果物",
+    "主食",
+    "冷凍",
+    "乾物・海藻・漬物",
+    "調味料・油・粉",
+  ]) {
+    const moved = withCatalog({
+      candidateId: null,
+      icon: null,
+      category,
+      subcategory: null,
+    });
+    expect(isPlace(moved)).toBe(true);
+  }
+});
+
+it("目録を変える前に端末に残った追加も、今の目録の名前と分類で受け取る", () => {
+  const parsed = addSchema.parse({
+    items: [
+      {
+        id: uuid(),
+        candidateId: "tsunakan",
+        name: "ツナ・さば缶",
+        icon: "tsunakan",
+        category: "乾物・海藻・漬物",
+        subcategory: null,
+        state: "aru",
+        due: null,
+      },
+    ],
+    changeIds: [uuid()],
+    at: AT,
+  });
+  expect(parsed.items[0]).toMatchObject({
+    name: "ツナ缶",
+    category: "缶詰",
+    subcategory: null,
+  });
 });

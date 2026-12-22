@@ -9,7 +9,9 @@ const CLOSED = { width: 382, height: 580 };
 const CLOSED_LANDSCAPE = { width: 594, height: 368 };
 
 test.beforeEach(async ({ page }) => {
-  const items = CATALOG.slice(0, 120).map(({ id, reading: _, ...c }) => ({
+  // 肉の後にも分類が続くよう、卵・乳製品までの候補を入れる
+  const end = CATALOG.findIndex((c) => c.category === "大豆製品・こんにゃく");
+  const items = CATALOG.slice(0, end).map(({ id, reading: _, ...c }) => ({
     ...c,
     id: crypto.randomUUID(),
     candidateId: id,
