@@ -4,9 +4,12 @@ import { CATALOG_BY_ID, ICONS, isPlace } from "./catalog";
 export const STATES = ["aru", "suk", "nai"] as const;
 export const STATE_LABEL = { aru: "ある", suk: "少ない", nai: "ない" } as const;
 
+/** 1つの操作で送れる品の数。これより多い時は、操作を分けて送る（state/actions.ts） */
+export const OP_LIMIT = 200;
+
 const stateSchema = z.enum(STATES);
 const dueSchema = z.iso.date().nullable();
-const idsSchema = z.array(z.uuid()).min(1).max(200);
+const idsSchema = z.array(z.uuid()).min(1).max(OP_LIMIT);
 
 export const nameSchema = z
   .string()
@@ -75,7 +78,7 @@ const sameLength = { error: "記録の数が合いません" };
 
 export const addSchema = z
   .object({
-    items: z.array(newItemSchema).min(1).max(200),
+    items: z.array(newItemSchema).min(1).max(OP_LIMIT),
     changeIds: idsSchema,
     at,
   })
@@ -86,7 +89,7 @@ export const updateSchema = z
     updates: z
       .array(z.object({ id: z.uuid(), state: stateSchema, due: dueSchema }))
       .min(1)
-      .max(200),
+      .max(OP_LIMIT),
     bought: z.boolean(),
     changeIds: idsSchema,
     at,

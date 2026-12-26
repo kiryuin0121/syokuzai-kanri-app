@@ -4,6 +4,7 @@ import { applyOp } from "../model";
 import {
   type Item,
   type ItemState,
+  OP_LIMIT,
   type Snapshot,
   STATE_LABEL,
 } from "../schema";
@@ -14,6 +15,12 @@ const uuid = () => crypto.randomUUID();
 /** 同じ時刻の記録は id の順に並ぶので、並べ替えておいて品の順と合わせる */
 const uuids = (list: unknown[]) => list.map(uuid).sort();
 const nowIso = () => new Date().toISOString();
+
+/** サーバーが1度に受け取れる数ごとに分ける */
+const chunks = <T>(list: T[]) =>
+  Array.from({ length: Math.ceil(list.length / OP_LIMIT) }, (_, n) =>
+    list.slice(n * OP_LIMIT, (n + 1) * OP_LIMIT),
+  );
 
 /** 画面の操作を、在庫の変更・通知・元に戻すにつなぐ */
 export function createActions(outbox: Outbox, ui: Ui, client: QueryClient) {
@@ -39,14 +46,16 @@ export function createActions(outbox: Outbox, ui: Ui, client: QueryClient) {
         (u, n) => u.state !== targets[n].state || u.due !== targets[n].due,
       );
     const changeIds = uuids(updates);
-    if (updates.length) {
+    const ids = chunks(changeIds);
+    const at = nowIso();
+    for (const [n, part] of chunks(updates).entries()) {
       outbox.push({
         opId: uuid(),
         type: "update",
-        updates,
+        updates: part,
         bought,
-        changeIds,
-        at: nowIso(),
+        changeIds: ids[n],
+        at,
       });
     }
     return changeIds;
@@ -54,7 +63,9 @@ export function createActions(outbox: Outbox, ui: Ui, client: QueryClient) {
 
   function undo(changeIds: string[]) {
     ui.unmarkBought(changeIds);
-    outbox.push({ opId: uuid(), type: "undo", changeIds });
+    for (const part of chunks(changeIds)) {
+      outbox.push({ opId: uuid(), type: "undo", changeIds: part });
+    }
   }
 
   function add(picks: string[], drafts: Draft[]) {
@@ -76,14 +87,17 @@ export function createActions(outbox: Outbox, ui: Ui, client: QueryClient) {
         due: null,
       };
     });
-    if (!items.length) return;
-    outbox.push({
-      opId: uuid(),
-      type: "add",
-      items,
-      changeIds: uuids(items),
-      at: nowIso(),
-    });
+    const ids = chunks(uuids(items));
+    const at = nowIso();
+    for (const [n, part] of chunks(items).entries()) {
+      outbox.push({
+        opId: uuid(),
+        type: "add",
+        items: part,
+        changeIds: ids[n],
+        at,
+      });
+    }
   }
 
   return {
@@ -120,13 +134,17 @@ export function createActions(outbox: Outbox, ui: Ui, client: QueryClient) {
     removeItems(items: Item[]) {
       const changeIds = uuids(items);
       ui.clearMulti();
-      outbox.push({
-        opId: uuid(),
-        type: "remove",
-        ids: items.map((i) => i.id),
-        changeIds,
-        at: nowIso(),
-      });
+      const ids = chunks(changeIds);
+      const at = nowIso();
+      for (const [n, part] of chunks(items).entries()) {
+        outbox.push({
+          opId: uuid(),
+          type: "remove",
+          ids: part.map((i) => i.id),
+          changeIds: ids[n],
+          at,
+        });
+      }
       const what = items.length === 1 ? items[0].name : `${items.length}品`;
       ui.showToast(`${what}を一覧から外しました`, changeIds);
     },
