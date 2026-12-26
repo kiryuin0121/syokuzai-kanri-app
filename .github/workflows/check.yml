@@ -33,15 +33,9 @@ jobs:
           node-version-file: package.json
           cache: npm
       - run: npm ci
-      # 1つ失敗しても残りを続け、直す所を1度に全部示す
-      - name: 書き方
-        run: npm run lint
-      - name: 型
-        if: ${{ !cancelled() }}
-        run: npm run typecheck
-      - name: 計算のテスト
-        if: ${{ !cancelled() }}
-        run: npm test
+      # 検査の中身は package.json の check で決める。手元の提出前の検査と同じもの
+      - run: npm run check
+      # ビルドには環境変数が要るので、上のダミー値があるここだけで行う
       - name: ビルド
         if: ${{ !cancelled() }}
         run: npm run build
