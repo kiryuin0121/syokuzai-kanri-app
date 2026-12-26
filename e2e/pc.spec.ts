@@ -125,6 +125,43 @@ test.describe("まとめて変える", () => {
     await expect(button(page, "買うもの(0)")).toBeVisible();
   });
 
+  test("期限の違う品をまとめて変えても、期限はそのまま残る", async ({
+    page,
+  }) => {
+    await openPantry(page, [
+      { name: "にんじん", due: "2030-01-05" },
+      { name: "豆腐", due: "2030-02-01", state: "suk" },
+      "キャベツ",
+    ]);
+    await mark(page, "にんじん");
+    for (const name of ["豆腐", "キャベツ"]) await tiles(page, name).click();
+    await option(page, "ない").click();
+    await button(page, "決定").click();
+    await sent(page);
+    await page.reload();
+    await expect(button(page, "にんじん、ない、期限 1/5")).toBeVisible();
+    await expect(button(page, "豆腐、ない、期限 2/1")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "キャベツ、ない", exact: true }),
+    ).toBeVisible();
+  });
+
+  test("期限の違う品をまとめて変えた後、元に戻す", async ({ page }) => {
+    await openPantry(page, [
+      { name: "にんじん", due: "2030-01-05" },
+      { name: "豆腐", due: "2030-02-01", state: "suk" },
+    ]);
+    await mark(page, "にんじん");
+    await tiles(page, "豆腐").click();
+    await option(page, "ない").click();
+    await button(page, "決定").click();
+    await button(page, "元に戻す").click();
+    await sent(page);
+    await page.reload();
+    await expect(button(page, "にんじん、ある、期限 1/5")).toBeVisible();
+    await expect(button(page, "豆腐、少ない、期限 2/1")).toBeVisible();
+  });
+
   test("選んだ品を外し、元に戻す", async ({ page }) => {
     await button(page, "一覧から外す").click();
     await expect(page.getByText("2品を一覧から外しました")).toBeVisible();

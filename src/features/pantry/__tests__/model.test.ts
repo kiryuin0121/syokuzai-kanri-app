@@ -3,7 +3,14 @@ import { describe, expect, it } from "vitest";
 import { CATALOG, CATALOG_BY_ID, isPlace, withCatalog } from "../catalog";
 import SOURCE from "../catalog-data.json";
 import { dueLabel, isDueSoon, toDay } from "../date";
-import { applyOp, countToBuy, matches, similarCandidate } from "../model";
+import {
+  applyOp,
+  countToBuy,
+  groupUpdates,
+  itemsBefore,
+  matches,
+  similarCandidate,
+} from "../model";
 import { addSchema, type Op, type Snapshot } from "../schema";
 
 const AT = "2026-12-15T03:00:00.000Z";
@@ -74,6 +81,52 @@ describe("操作を在庫に当てる", () => {
     expect(after.items.map((i) => i.name)).toEqual(["豆腐"]);
     const undone = applyOp(after, { opId: uuid(), type: "undo", changeIds });
     expect(undone.items).toEqual(before.items);
+  });
+});
+
+describe("まとめて書き込む組", () => {
+  const u = (id: string, state: "aru" | "nai", due: string | null = null) => ({
+    id,
+    state,
+    due,
+  });
+
+  it("状態と期限が同じ品を、1組にする", () => {
+    expect(
+      groupUpdates([
+        u("a", "nai"),
+        u("b", "nai", "2026-12-20"),
+        u("c", "nai"),
+        u("d", "aru"),
+      ]),
+    ).toEqual([
+      { state: "nai", due: null, ids: ["a", "c"] },
+      { state: "nai", due: "2026-12-20", ids: ["b"] },
+      { state: "aru", due: null, ids: ["d"] },
+    ]);
+  });
+
+  it("同じ品が2度あれば、後の内容だけにする", () => {
+    expect(groupUpdates([u("a", "nai"), u("a", "aru")])).toEqual([
+      { state: "aru", due: null, ids: ["a"] },
+    ]);
+  });
+
+  it("何もなければ、組もない", () => {
+    expect(groupUpdates([])).toEqual([]);
+  });
+
+  it("同じ品を2度変えていたら、最初に変える前へ戻す", () => {
+    const [first, second] = applyOp(empty, addOp("ninjin", "tofu")).items;
+    const before = itemsBefore([
+      { itemId: "a", before: first },
+      { itemId: "a", before: second },
+      { itemId: "b", before: null },
+    ]);
+    expect([...before]).toEqual([
+      ["a", first],
+      ["b", null],
+    ]);
   });
 });
 
