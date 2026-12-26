@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { useLayoutEffect } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { GearIcon, PlusIcon, SearchIcon } from "@/components/ui/icons";
-import { APP_NAME } from "@/lib/app";
 import { cn } from "@/lib/cn";
 import { EXIT, SPRING, spring } from "@/lib/springs";
 import { SyncStatus, useListSync } from "../components/list-sync";
@@ -25,7 +24,7 @@ import { MultiBar } from "./multi";
 
 /** 在庫一覧の画面。selected は、状態を選んでいる品の id */
 export function Home({ selected }: { selected?: string }) {
-  const { ui, snapshot, actions, today } = usePantry();
+  const { ui, parts, snapshot, actions, today } = usePantry();
   const view = useUi((s) => s.view);
   const bought = useUi((s) => s.bought);
   const toast = useUi((s) => s.toast);
@@ -63,9 +62,7 @@ export function Home({ selected }: { selected?: string }) {
     <div className="absolute inset-0 flex flex-col bg-white pt-[env(safe-area-inset-top)]">
       <div className="shrink-0 short:flex short:items-center">
         <header className="flex h-[max(3.5rem,54px)] short:contents items-center pr-1 pl-4">
-          <h1 className="short:ml-4 whitespace-nowrap font-bold text-19">
-            {APP_NAME}
-          </h1>
+          {parts.title}
           <div className="ml-2.5">
             <SyncAlert />
           </div>

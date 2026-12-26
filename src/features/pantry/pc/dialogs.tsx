@@ -5,7 +5,6 @@ import { AppQr } from "@/components/ui/app-qr";
 import { Button } from "@/components/ui/button";
 import { RegisterForm } from "../components/register/register-form";
 import {
-  DELETE_TEXT,
   DELETE_TITLE,
   DeleteActions,
   SettingsBody,
@@ -17,7 +16,7 @@ import { Dialog } from "./dialog";
 /** 登録・設定・QR コード・アカウントの削除のダイアログ */
 export function Dialogs() {
   const duo = useLayout() === "duo";
-  const { ui } = usePantry();
+  const { ui, parts } = usePantry();
   const layer = useUi((s) => s.layers.at(-1));
   const top = layer?.name;
   const close = () => ui.close();
@@ -99,7 +98,7 @@ export function Dialogs() {
             className="w-110 p-8 text-center"
           >
             <p className="mt-3 text-15 text-ink-2 leading-[1.7]">
-              {DELETE_TEXT}
+              {parts.deleteText}
             </p>
             <DeleteActions
               className="mt-7 flex-row-reverse gap-3"

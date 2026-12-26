@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  focusManager,
   QueryClient,
   QueryClientProvider,
   useQuery,
@@ -18,13 +17,16 @@ import { useStore } from "zustand";
 import { toDay } from "../date";
 import { applyOp } from "../model";
 import type { Snapshot } from "../schema";
+import type { StaticParts } from "../static-parts";
 import { createActions } from "./actions";
 import { createOutbox } from "./outbox";
-import { pantryQuery, STALE_MS } from "./pantry-query";
-import { createUi, type UiState } from "./ui";
+import { createPantryStore, type PantryState, type PantryStore } from "./store";
+import { createUi } from "./ui";
 
 type Value = {
+  parts: StaticParts;
   email: string;
+  store: PantryStore;
   outbox: ReturnType<typeof createOutbox>;
   ui: ReturnType<typeof createUi>;
   actions: ReturnType<typeof createActions>;
@@ -38,15 +40,14 @@ const PantryContext = createContext<Value | null>(null);
 
 type Props = {
   user: { id: string; email: string };
+  parts: StaticParts;
   initial: Snapshot;
   now: number;
   children: ReactNode;
 };
 
 export function PantryProvider(props: Props) {
-  const [client] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }),
-  );
+  const [client] = useState(() => new QueryClient());
   return (
     <QueryClientProvider client={client}>
       <Inner {...props} client={client} />
@@ -56,46 +57,35 @@ export function PantryProvider(props: Props) {
 
 function Inner({
   user,
+  parts,
   initial,
   now: serverNow,
   client,
   children,
 }: Props & { client: QueryClient }) {
   const [core] = useState(() => {
-    const outbox = createOutbox(user.id, client);
-    const ui = createUi();
-    return { outbox, ui, actions: createActions(outbox, ui, client) };
+    const store = createPantryStore(user.id);
+    const outbox = createOutbox(store, client);
+    const ui = createUi(store);
+    const actions = createActions(store, outbox, ui, client);
+    return { store, outbox, ui, actions };
   });
-  const { outbox, ui } = core;
+  const { store, outbox, ui } = core;
 
   const { data, dataUpdatedAt } = useQuery({
-    ...pantryQuery,
+    ...outbox.query,
     initialData: initial,
     initialDataUpdatedAt: serverNow,
-    // 画面に戻った時の読み直しは、たまった操作を送った後に行う（下の effect）
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
     refetchOnMount: false,
   });
-  const ops = useStore(outbox.store, (s) => s.ops);
+  const ops = useStore(store, (s) => s.ops);
   const snapshot = useMemo(() => ops.reduce(applyOp, data), [ops, data]);
 
   useEffect(() => {
-    void outbox.store.persist.rehydrate();
-    if (outbox.store.getState().ops.length) void outbox.sync();
-    const disconnect = ui.connectHistory();
-    const sync = () => void outbox.sync();
-    const unsubscribe = focusManager.subscribe((focused) => {
-      const at = client.getQueryState(pantryQuery.queryKey)?.dataUpdatedAt ?? 0;
-      if (focused && Date.now() - at > STALE_MS) sync();
-    });
-    window.addEventListener("online", sync);
-    return () => {
-      disconnect();
-      unsubscribe();
-      window.removeEventListener("online", sync);
-    };
-  }, [outbox, ui, client]);
+    void store.persist.rehydrate();
+    if (store.getState().ops.length) void outbox.sync();
+    return ui.connectHistory();
+  }, [store, outbox, ui]);
 
   const now = useNow(serverNow);
 
@@ -103,6 +93,7 @@ function Inner({
     <PantryContext
       value={{
         ...core,
+        parts,
         email: user.email,
         snapshot,
         syncedAt: dataUpdatedAt,
@@ -139,9 +130,8 @@ export function usePantry() {
   return value;
 }
 
-export function useUi<T>(selector: (s: UiState) => T) {
-  return useStore(usePantry().ui.store, selector);
+export function useUi<T>(selector: (s: PantryState) => T) {
+  return useStore(usePantry().store, selector);
 }
 
-export const useSyncStatus = () =>
-  useStore(usePantry().outbox.store, (s) => s.status);
+export const useSyncStatus = () => useStore(usePantry().store, (s) => s.status);

@@ -11,7 +11,8 @@ import {
 } from "../../schema";
 import { createActions } from "../actions";
 import { createOutbox } from "../outbox";
-import { pantryQuery } from "../pantry-query";
+import { PANTRY_KEY } from "../pantry-query";
+import { createPantryStore } from "../store";
 import { createUi } from "../ui";
 
 const AT = "2026-12-15T03:00:00.000Z";
@@ -39,14 +40,14 @@ const stock: Item[] = CATALOG.slice(0, MANY).map(
 
 function setup(items: Item[]) {
   const client = new QueryClient();
-  client.setQueryData<Snapshot>(pantryQuery.queryKey, { items, changes: [] });
-  const outbox = createOutbox("user", client);
-  const ui = createUi();
-  return { outbox, ui, actions: createActions(outbox, ui, client) };
+  client.setQueryData<Snapshot>(PANTRY_KEY, { items, changes: [] });
+  const store = createPantryStore("user");
+  const outbox = createOutbox(store, client);
+  const ui = createUi(store);
+  return { store, ui, actions: createActions(store, outbox, ui, client) };
 }
 
-const opsOf = ({ outbox }: ReturnType<typeof setup>) =>
-  outbox.store.getState().ops;
+const opsOf = ({ store }: ReturnType<typeof setup>) => store.getState().ops;
 const refused = (ops: ReturnType<typeof opsOf>) =>
   ops.filter((op) => !SCHEMA[op.type].safeParse(op).success);
 

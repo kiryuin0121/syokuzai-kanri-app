@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { LAYOUT_COOKIE, LAYOUTS } from "@/features/pantry/layout";
 import { PantryApp } from "@/features/pantry/pantry-app";
 import { getSnapshot } from "@/features/pantry/server";
+import { staticParts } from "@/features/pantry/static-parts";
 import { getUser } from "@/lib/session";
 
 export default function Page() {
@@ -26,6 +27,7 @@ async function Pantry() {
     <PantryApp
       key={user.id}
       user={user}
+      parts={staticParts}
       initial={snapshot}
       now={Date.now()}
       initialLayout={

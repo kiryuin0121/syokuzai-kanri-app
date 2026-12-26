@@ -1,9 +1,16 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { CATALOG_BY_ID } from "../catalog";
 import { applyOp } from "../model";
-import { type Item, type ItemState, OP_LIMIT, STATE_LABEL } from "../schema";
+import {
+  type Item,
+  type ItemState,
+  OP_LIMIT,
+  type Snapshot,
+  STATE_LABEL,
+} from "../schema";
 import type { Outbox } from "./outbox";
-import { pantryQuery } from "./pantry-query";
+import { PANTRY_KEY } from "./pantry-query";
+import type { PantryStore } from "./store";
 import type { Draft, Ui } from "./ui";
 
 const uuid = () => crypto.randomUUID();
@@ -18,10 +25,15 @@ const chunks = <T>(list: T[]) =>
   );
 
 /** 画面の操作を、在庫の変更・通知・元に戻すにつなぐ */
-export function createActions(outbox: Outbox, ui: Ui, client: QueryClient) {
+export function createActions(
+  store: PantryStore,
+  outbox: Outbox,
+  ui: Ui,
+  client: QueryClient,
+) {
   const current = () => {
-    const base = client.getQueryData(pantryQuery.queryKey);
-    return outbox.store
+    const base = client.getQueryData<Snapshot>(PANTRY_KEY);
+    return store
       .getState()
       .ops.reduce(applyOp, base ?? { items: [], changes: [] });
   };
@@ -117,7 +129,7 @@ export function createActions(outbox: Outbox, ui: Ui, client: QueryClient) {
     /** 買うものの品を押す。「買った」の品なら元に戻す。続けて押すので、通知は出さない */
     toggleBought(item: Item) {
       ui.hideToast();
-      const changeId = ui.store.getState().bought[item.id];
+      const changeId = store.getState().bought[item.id];
       if (changeId) {
         undo([changeId]);
         return;
@@ -145,11 +157,11 @@ export function createActions(outbox: Outbox, ui: Ui, client: QueryClient) {
     },
     /** 候補の画面で選んだ食材を、delay ミリ秒後に一覧へ加える。選んだ食材は、呼んだ時に決まる */
     addPicked(delay: number) {
-      const { picks, drafts } = ui.store.getState();
+      const { picks, drafts } = store.getState();
       setTimeout(() => add(picks, drafts), delay);
     },
     undoToast() {
-      const { toast } = ui.store.getState();
+      const { toast } = store.getState();
       if (!toast) return;
       ui.hideToast();
       undo(toast.changeIds);

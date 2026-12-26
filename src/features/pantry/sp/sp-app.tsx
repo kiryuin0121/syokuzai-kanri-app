@@ -4,7 +4,6 @@ import { AnimatePresence } from "motion/react";
 import { Dialog } from "radix-ui";
 import { ItemEditor, ItemHead } from "../components/item-editor";
 import {
-  DELETE_TEXT,
   DELETE_TITLE,
   DeleteActions,
   SettingsBody,
@@ -28,7 +27,7 @@ const AFTER_SHEET = 200;
 
 /** 1列の配置。一覧の上に、画面と下から出る面を重ねる */
 export function SpApp() {
-  const { ui, snapshot, actions } = usePantry();
+  const { ui, parts, snapshot, actions } = usePantry();
   const layers = useUi((s) => s.layers);
   const add = find(layers, "add");
   const settings = find(layers, "settings");
@@ -133,7 +132,7 @@ export function SpApp() {
                 {DELETE_TITLE}
               </Dialog.Title>
               <p className="mt-3 text-center text-15 text-ink-2 leading-[1.6]">
-                {DELETE_TEXT}
+                {parts.deleteText}
               </p>
               <DeleteActions
                 className="mt-5.5 flex-col gap-2.5"

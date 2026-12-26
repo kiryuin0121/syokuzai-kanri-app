@@ -8,15 +8,19 @@ import { PcApp } from "./pc/pc-app";
 import type { Snapshot } from "./schema";
 import { SpApp } from "./sp/sp-app";
 import { PantryProvider, usePantry } from "./state/provider";
+import type { StaticParts } from "./static-parts";
 import { LayoutProvider, useLayout } from "./use-layout";
 
 export function PantryApp({
   user,
+  parts,
   initial,
   now,
   initialLayout,
 }: {
   user: { id: string; email: string };
+  /** サーバーで描いた部分 */
+  parts: StaticParts;
   initial: Snapshot;
   now: number;
   initialLayout: Layout;
@@ -24,7 +28,7 @@ export function PantryApp({
   return (
     <MotionConfig reducedMotion="user">
       <LayoutProvider initial={initialLayout}>
-        <PantryProvider user={user} initial={initial} now={now}>
+        <PantryProvider parts={parts} user={user} initial={initial} now={now}>
           <RegisterDraft>
             <Screens />
           </RegisterDraft>

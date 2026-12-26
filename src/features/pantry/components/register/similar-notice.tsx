@@ -9,7 +9,7 @@ import { FoodImage } from "../food-image";
 
 /** 打った名前に近い候補があれば、それを選べるようにする */
 export function SimilarNotice({ name }: { name: string }) {
-  const { ui, snapshot } = usePantry();
+  const { ui, store, snapshot } = usePantry();
   const similar = similarCandidate(
     name,
     new Set(snapshot.items.map((i) => i.candidateId)),
@@ -34,7 +34,7 @@ export function SimilarNotice({ name }: { name: string }) {
             <TextButton
               className="ml-auto font-bold"
               onClick={() => {
-                if (!ui.store.getState().picks.includes(similar.id)) {
+                if (!store.getState().picks.includes(similar.id)) {
                   ui.togglePick(similar.id);
                 }
                 ui.close();

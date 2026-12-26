@@ -1,5 +1,5 @@
-import { createStore } from "zustand/vanilla";
 import type { Item } from "../schema";
+import type { PantryStore } from "./store";
 
 export type View = "all" | "buy" | "due";
 
@@ -57,19 +57,20 @@ const TOAST_MS = 5000;
 
 type HistoryState = { pantryLayers?: Layer[] } | null;
 
-export function createUi() {
-  const store = createStore<UiState>(() => ({
-    view: "all",
-    bought: {},
-    query: "",
-    candidateQuery: "",
-    edits: {},
-    multi: [],
-    layers: [],
-    picks: [],
-    drafts: [],
-    toast: null,
-  }));
+export const initialUi: UiState = {
+  view: "all",
+  bought: {},
+  query: "",
+  candidateQuery: "",
+  edits: {},
+  multi: [],
+  layers: [],
+  picks: [],
+  drafts: [],
+  toast: null,
+};
+
+export function createUi(store: PantryStore) {
   const { getState: get, setState: set } = store;
   /** 配置が変わっても引き継ぐ、一覧の位置。画面の表示には使わないので、store に入れない */
   const anchors = new Map<"home" | "add", Anchor>();

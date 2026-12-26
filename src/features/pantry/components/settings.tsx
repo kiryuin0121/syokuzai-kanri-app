@@ -36,7 +36,7 @@ export function SettingsBody({
   onQr?: () => void;
   onDelete: () => void;
 }) {
-  const { email, outbox, syncedAt, now } = usePantry();
+  const { email, store, outbox, syncedAt, now } = usePantry();
   const leave = useLeave();
   const [status, setStatus] = useState<"idle" | "syncing" | "failed">("idle");
   const [leaving, setLeaving] = useState(false);
@@ -92,8 +92,7 @@ export function SettingsBody({
           setLeaving(true);
           setError(undefined);
           // 送っていない操作があれば、送ってからログアウトする
-          const synced =
-            !outbox.store.getState().ops.length || (await outbox.sync());
+          const synced = !store.getState().ops.length || (await outbox.sync());
           const out = synced && !(await authClient.signOut()).error;
           if (out) return leave();
           setLeaving(false);
@@ -161,10 +160,3 @@ export function DeleteActions({
 }
 
 export const DELETE_TITLE = "アカウントを削除しますか？";
-export const DELETE_TEXT = (
-  <>
-    在庫の一覧と、登録した食材がすべて消えます。
-    <br />
-    スマホと PC の両方から消え、元に戻せません。
-  </>
-);
