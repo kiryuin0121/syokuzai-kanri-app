@@ -72,7 +72,9 @@ function Inner({
     ...pantryQuery,
     initialData: initial,
     initialDataUpdatedAt: serverNow,
-    // 画面に戻った時の読み直しは、たまった操作を送った後に行う（下の effect）
+    // TanStack Query の自動の読み直しは使わず、下の effect で行う。
+    // 自動の読み直しは、送り終えていない操作があることを知らず、在庫だけを読む。
+    // 「操作を送る → 読む → 失敗したら伝える」を、outbox.sync の1つの流れで行うため
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     refetchOnMount: false,

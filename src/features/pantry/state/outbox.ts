@@ -38,6 +38,10 @@ async function withRetry<T>(run: () => Promise<T>) {
 /**
  * 操作はすぐ画面に当て、裏で1つずつ順に送る。
  * 送り終えていない操作は localStorage に残るので、通信が切れても、画面を閉じても失われない。
+ *
+ * Zustand は store を1つにまとめることを勧めているが、ui（ui.ts）とは分ける。
+ * こちらだけを利用者ごとに端末へ保存するため。まとめると、検索の文字を打つたびに保存が走り、
+ * ログアウトで消す範囲も選び分けることになる。2つに同じ値は持たない
  */
 export function createOutbox(userId: string, client: QueryClient) {
   const store = createStore<OutboxState>()(
