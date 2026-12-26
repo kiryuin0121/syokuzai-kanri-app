@@ -144,12 +144,14 @@ export function useStartPosition(
     opened?: string;
   },
 ) {
-  const first = useRef(true);
+  /** 前に位置を決めた時の値。同じ値でもう1度動いても、結果が変わらないようにする */
+  const last = useRef<string | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: 開いた時と、語を変えた時だけ動かす
   useLayoutEffect(() => {
-    const restoring = first.current;
-    first.current = false;
-    if (restoring && restore()) return;
+    const now = `${opened}\n${word}`;
+    const changed = last.current !== null && last.current !== now;
+    last.current = now;
+    if (!changed && restore()) return;
     if (place && !word) showPlace(place);
     else toTop();
   }, [word, opened]);
