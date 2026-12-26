@@ -1,82 +1,88 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Button, TextButton } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
 import type { Item, ItemState } from "../schema";
-import { useKept } from "../state/use-kept";
+import { usePantry, useUi } from "../state/provider";
 import { DueField } from "./due-field";
 import { FoodImage } from "./food-image";
 import { StateOptions } from "./state-options";
 
+/** 状態の選択の、絵と名前と分類 */
+export function ItemHead({
+  item,
+  imageSize,
+  className,
+  children,
+}: {
+  item: Item;
+  imageSize: number;
+  className?: string;
+  /** 名前の見出し */
+  children: ReactNode;
+}) {
+  return (
+    <div className={cn("flex items-center", className)}>
+      <FoodImage icon={item.icon} name={item.name} size={imageSize} />
+      <div className="min-w-0">
+        {children}
+        <p className="mt-1 text-13 text-ink-2">
+          {item.category}
+          {item.subcategory && ` / ${item.subcategory}`}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 /** 状態の選択の中身。SP は下から出る面、PC は右の欄に置く */
 export function ItemEditor({
   item,
-  pc,
-  title,
+  head,
+  dueLabelClassName,
+  saveClassName,
   onSave,
   onRemove,
 }: {
   item: Item;
-  pc?: boolean;
-  title: (name: string) => React.ReactNode;
+  /** 状態の選択肢の上に置く物 */
+  head: ReactNode;
+  dueLabelClassName?: string;
+  saveClassName?: string;
   onSave: (state: ItemState, due: string | null) => void;
   onRemove: () => void;
 }) {
-  const [{ state, due }, set] = useKept("item", {
-    state: item.state,
-    due: item.due,
-  });
-  const body = (
-    <>
-      <div
-        className={
-          pc ? "flex items-center gap-3.5" : "mt-1 flex items-center gap-3"
-        }
-      >
-        <FoodImage icon={item.icon} name={item.name} size={pc ? 56 : 40} />
-        <div className="min-w-0">
-          {title(item.name)}
-          <p className="mt-1 text-13 text-ink-2">
-            {item.category}
-            {item.subcategory && ` / ${item.subcategory}`}
-          </p>
-        </div>
-      </div>
-      {pc ? (
-        <p className="mt-6.5 mb-2 font-bold text-14">状態</p>
-      ) : (
-        <div className="h-4" />
-      )}
-      <StateOptions
-        label="状態"
-        value={state}
-        onChange={(state) => set({ state, due })}
-        food={item}
-      />
-    </>
-  );
-  const rest = (
-    <>
-      <DueField
-        value={due}
-        onChange={(due) => set({ state, due })}
-        className="h-11"
-        labelClassName={pc ? undefined : "mt-4 short:mt-1"}
-      />
-      <Button
-        className={pc ? "mt-6 w-full" : "mt-5.5 w-full"}
-        onClick={() => onSave(state, due)}
-      >
-        決定
-      </Button>
-      <div className="mt-5 text-center">
-        <TextButton onClick={onRemove}>一覧から外す</TextButton>
-      </div>
-    </>
-  );
+  const { ui } = usePantry();
+  const { state, due } = useUi((s) => s.edits[item.id]) ?? item;
   return (
     <div className="short:grid short:grid-cols-2 short:gap-6">
-      <div>{body}</div>
-      <div>{rest}</div>
+      <div>
+        {head}
+        <StateOptions
+          label="状態"
+          value={state}
+          onChange={(state) => ui.setEdit(item.id, { state, due })}
+          food={item}
+        />
+      </div>
+      <div>
+        <DueField
+          value={due}
+          onChange={(due) => ui.setEdit(item.id, { state, due })}
+          className="h-11"
+          labelClassName={dueLabelClassName}
+        />
+        <Button
+          className={cn("w-full", saveClassName)}
+          onClick={() => onSave(state, due)}
+        >
+          決定
+        </Button>
+        <div className="mt-5 text-center">
+          <TextButton onClick={onRemove}>一覧から外す</TextButton>
+        </div>
+      </div>
     </div>
   );
 }

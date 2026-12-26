@@ -10,17 +10,27 @@ export type Layer =
   | { name: "multi" }
   | { name: "search" }
   /** place は、はじめに見せる分類（placeKey の値）。id は、開くたびに変わる */
-  | { name: "add"; query: string; place?: string; id?: string }
-  /** place は、はじめに選んでおく分類（placeKey の値） */
-  | { name: "register"; place?: string }
+  | { name: "add"; place?: string; id: string }
+  | { name: "register" }
   | { name: "settings" }
   | { name: "qr" }
   | { name: "delete" };
+
+/** 開く時に渡す値。候補の画面は、はじめの検索の語も渡せる */
+export type Opening =
+  | Exclude<Layer, { name: "add" }>
+  | { name: "add"; place?: string; query?: string };
 
 export type LayerName = Layer["name"];
 
 /** 候補にない食材として登録した、一覧に加える前の品 */
 export type Draft = Omit<Item, "updatedAt">;
+
+/** 状態の選択の、決定する前の値 */
+export type Edit = Pick<Item, "state" | "due">;
+
+/** 画面の先頭にある品と、その品までの間 */
+type Anchor = { key: string; gap: number };
 
 export type Toast = { id: string; text: string; changeIds: string[] };
 
@@ -30,6 +40,10 @@ export type UiState = {
   bought: Record<string, string>;
   /** 在庫の検索の語 */
   query: string;
+  /** 候補の検索の語 */
+  candidateQuery: string;
+  /** 状態の選択で変えかけの値。名前は品の id */
+  edits: Record<string, Edit>;
   /** 一覧の複数選択 */
   multi: string[];
   layers: Layer[];
@@ -48,6 +62,8 @@ export function createUi() {
     view: "all",
     bought: {},
     query: "",
+    candidateQuery: "",
+    edits: {},
     multi: [],
     layers: [],
     picks: [],
@@ -55,11 +71,8 @@ export function createUi() {
     toast: null,
   }));
   const { getState: get, setState: set } = store;
-  /**
-   * 配置が変わっても引き継ぐ、入力の途中の値。名前は、画面の名前か `${画面}:scroll`。
-   * 画面を新しく開く時に消す。
-   */
-  const kept = new Map<string, unknown>();
+  /** 配置が変わっても引き継ぐ、一覧の位置。画面の表示には使わないので、store に入れない */
+  const anchors = new Map<"home" | "add", Anchor>();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   /** 検索の画面を閉じたら、語も消す */
@@ -78,13 +91,17 @@ export function createUi() {
     );
   };
 
-  /** 入力の途中の値を消す。候補の画面は、前に選んだ食材を消し、閉じていく途中の画面も使い回さずに開く */
-  const prepare = (layer: Layer): Layer => {
-    kept.delete(layer.name);
-    if (layer.name === "search") set({ query: "" });
-    if (layer.name !== "add") return layer;
-    kept.delete("add:scroll");
-    set({ picks: [], drafts: [] });
+  /** 前に開いた時の途中の値を消す。候補の画面は、閉じていく途中の画面も使い回さずに開く */
+  const prepare = (opening: Opening): Layer => {
+    if (opening.name === "search") set({ query: "" });
+    if (opening.name === "item") {
+      const { [opening.id]: _, ...edits } = get().edits;
+      set({ edits });
+    }
+    if (opening.name !== "add") return opening;
+    const { query = "", ...layer } = opening;
+    anchors.delete("add");
+    set({ candidateQuery: query, picks: [], drafts: [] });
     return { ...layer, id: crypto.randomUUID() };
   };
 
@@ -93,7 +110,7 @@ export function createUi() {
 
   return {
     store,
-    kept,
+    anchors,
 
     /** ブラウザの「戻る」で、重なった画面を1つずつ閉じられるようにする */
     connectHistory() {
@@ -112,11 +129,11 @@ export function createUi() {
         clearTimeout(timer);
       };
     },
-    open(layer: Layer) {
+    open(layer: Opening) {
       write([...get().layers, prepare(layer)], "pushState");
     },
     /** いちばん上の画面を、別の画面に置き換える */
-    replace(layer: Layer) {
+    replace(layer: Opening) {
       write([...get().layers.slice(0, -1), prepare(layer)], "replaceState");
     },
     close(count = 1) {
@@ -139,6 +156,9 @@ export function createUi() {
 
     setView: (view: View) => set({ view, bought: {}, multi: [] }),
     setQuery: (query: string) => set({ query, multi: [] }),
+    setCandidateQuery: (candidateQuery: string) => set({ candidateQuery }),
+    setEdit: (id: string, edit: Edit) =>
+      set((s) => ({ edits: { ...s.edits, [id]: edit } })),
     markBought: (itemId: string, changeId: string) =>
       set((s) => ({ bought: { ...s.bought, [itemId]: changeId } })),
     unmarkBought: (changeIds: string[]) =>

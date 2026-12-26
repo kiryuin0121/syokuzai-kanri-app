@@ -1,7 +1,7 @@
 "use client";
 
 import { type RefObject, useEffect, useEffectEvent } from "react";
-import { type ListSync, SYNC_HOLD } from "../components/list-sync";
+import { type ListSync, SYNC_HOLD } from "./components/list-sync";
 
 const MAX = 96;
 
