@@ -27,7 +27,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("描画に失敗したら、詳しい内容を出さずに伝える", async ({ page }, info) => {
-  await expect(page.getByText(DETAIL)).toHaveCount(0);
+  // 開発時は Next.js が別の枠に詳しい内容を出すので、アプリの画面だけを見る
+  const screen = page
+    .getByRole("alert")
+    .filter({ hasText: "画面を表示できませんでした" });
+  await expect(screen).toBeVisible();
+  await expect(screen).not.toContainText(DETAIL);
   await shot(page, `${info.project.name}-error`);
 });
 
