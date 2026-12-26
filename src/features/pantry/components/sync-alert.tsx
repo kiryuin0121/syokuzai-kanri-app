@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
+import { Spinner } from "@/components/ui/button";
 import { SPRING } from "@/lib/springs";
 import { usePantry, useSyncStatus } from "../state/provider";
 
@@ -29,7 +30,7 @@ export function SyncAlert() {
         >
           {retrying ? (
             <>
-              <span className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" />
+              <Spinner className="size-3.5 border-2" />
               同期中
             </>
           ) : (

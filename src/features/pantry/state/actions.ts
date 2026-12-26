@@ -1,14 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { CATALOG_BY_ID } from "../catalog";
 import { applyOp } from "../model";
-import {
-  type Item,
-  type ItemState,
-  OP_LIMIT,
-  type Snapshot,
-  STATE_LABEL,
-} from "../schema";
-import { type Outbox, PANTRY_KEY } from "./outbox";
+import { type Item, type ItemState, OP_LIMIT, STATE_LABEL } from "../schema";
+import type { Outbox } from "./outbox";
+import { pantryQuery } from "./pantry-query";
 import type { Draft, Ui } from "./ui";
 
 const uuid = () => crypto.randomUUID();
@@ -25,7 +20,7 @@ const chunks = <T>(list: T[]) =>
 /** 画面の操作を、在庫の変更・通知・元に戻すにつなぐ */
 export function createActions(outbox: Outbox, ui: Ui, client: QueryClient) {
   const current = () => {
-    const base = client.getQueryData<Snapshot>(PANTRY_KEY);
+    const base = client.getQueryData(pantryQuery.queryKey);
     return outbox.store
       .getState()
       .ops.reduce(applyOp, base ?? { items: [], changes: [] });

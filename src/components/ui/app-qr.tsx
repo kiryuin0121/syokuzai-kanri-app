@@ -19,7 +19,7 @@ export function AppQr({ className }: { className?: string }) {
         <QRCodeSVG
           value={origin}
           title="スマホで開くための QR コード"
-          fgColor="#222222"
+          fgColor="var(--color-ink)"
           className="size-full"
         />
       )}

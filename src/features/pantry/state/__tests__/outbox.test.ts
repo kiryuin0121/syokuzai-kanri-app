@@ -1,7 +1,8 @@
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Op, Snapshot } from "../../schema";
-import { createOutbox, PANTRY_KEY } from "../outbox";
+import { createOutbox } from "../outbox";
+import { pantryQuery } from "../pantry-query";
 
 const EMPTY: Snapshot = { items: [], changes: [] };
 const uuid = () => crypto.randomUUID();
@@ -45,7 +46,7 @@ beforeEach(() => {
   vi.stubGlobal("localStorage", localStorage);
   vi.stubGlobal("fetch", fetchMock);
   client = new QueryClient();
-  client.setQueryData(PANTRY_KEY, EMPTY);
+  client.setQueryData(pantryQuery.queryKey, EMPTY);
 });
 
 afterEach(() => {

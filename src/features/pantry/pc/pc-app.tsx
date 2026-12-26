@@ -4,13 +4,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { AppQr } from "@/components/ui/app-qr";
 import { Button, TextButton } from "@/components/ui/button";
-import { bareInput, fieldBox } from "@/components/ui/field";
-import {
-  CloseIcon,
-  GearIcon,
-  PlusIcon,
-  SearchIcon,
-} from "@/components/ui/icons";
+import { GearIcon, PlusIcon } from "@/components/ui/icons";
+import { SearchBox } from "@/components/ui/search-box";
 import { APP_NAME } from "@/lib/app";
 import { cn } from "@/lib/cn";
 import { EXIT, SPRING, spring } from "@/lib/springs";
@@ -237,14 +232,22 @@ export function PcApp({ duo }: { duo: boolean }) {
         {add ? (
           <SearchBox
             key="add"
+            clearable
+            className="h-10 pointer-coarse:h-11 w-75"
+            inputClassName="text-15"
             label="候補から探す"
+            placeholder="候補から探す"
             value={candidateQuery}
             onChange={setCandidateQuery}
           />
         ) : (
           <SearchBox
             key="inventory"
+            clearable
+            className="h-10 pointer-coarse:h-11 w-75"
+            inputClassName="text-15"
             label="在庫を探す"
+            placeholder="在庫を探す"
             value={query}
             onChange={(q) => {
               closeItem();
@@ -257,7 +260,7 @@ export function PcApp({ duo }: { duo: boolean }) {
           whileTap={{ scale: 0.95 }}
           transition={SPRING.press}
           onClick={() => go({ name: "settings" })}
-          className="-mr-2.5 ml-auto flex h-10 pointer-coarse:h-11 items-center gap-2 rounded-lg px-2.5 text-15 transition-colors hover:bg-[#f0f0f0]"
+          className="-mr-2.5 ml-auto flex h-10 pointer-coarse:h-11 items-center gap-2 rounded-lg px-2.5 text-15 transition-colors hover:bg-hover"
         >
           <GearIcon />
           設定
@@ -630,40 +633,5 @@ function Dialogs({ duo }: { duo: boolean }) {
         )}
       </AnimatePresence>
     </>
-  );
-}
-
-function SearchBox({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div className={cn(fieldBox, "h-10 pointer-coarse:h-11 w-75")}>
-      <SearchIcon className="shrink-0" />
-      <input
-        type="text"
-        autoComplete="off"
-        aria-label={label}
-        placeholder={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={cn(bareInput, "text-15")}
-      />
-      {value && (
-        <button
-          type="button"
-          aria-label="検索をやめる"
-          onClick={() => onChange("")}
-          className="-mr-2.5 flex size-7.5 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-lg hover:bg-[#f0f0f0]"
-        >
-          <CloseIcon />
-        </button>
-      )}
-    </div>
   );
 }

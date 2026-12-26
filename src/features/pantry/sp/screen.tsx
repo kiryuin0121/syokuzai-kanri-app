@@ -38,7 +38,7 @@ export function Backdrop({
       {children}
       <motion.div
         aria-hidden
-        className="pointer-events-none absolute inset-0 z-30 bg-[#000]"
+        className="pointer-events-none absolute inset-0 z-30 bg-black"
         initial={false}
         animate={{ opacity: DIM[pose] }}
         transition={SPRING.push}
@@ -66,10 +66,7 @@ export function Screen({
       layoutRoot
       role="dialog"
       aria-label={label}
-      className={cn(
-        "absolute inset-0 z-20",
-        from === "push" && "shadow-[-8px_0_24px_rgb(0_0_0/0.12)]",
-      )}
+      className={cn("absolute inset-0 z-20", from === "push" && "shadow-push")}
       initial={away}
       animate={{
         ...rest,

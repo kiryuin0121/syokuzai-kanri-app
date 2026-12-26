@@ -15,6 +15,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  // ブラウザ本体に渡す色なので、globals.css の変数を使えない。--color-white と同じ値
   themeColor: "#ffffff",
 };
 

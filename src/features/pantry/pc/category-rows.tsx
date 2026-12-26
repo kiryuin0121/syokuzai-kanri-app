@@ -59,7 +59,7 @@ export function CategoryRows({
                   className={cn(
                     "relative flex w-full items-center justify-between whitespace-nowrap rounded-input px-2 text-left",
                     duo ? "tap-h-11 text-14" : "h-9 text-15",
-                    on ? "font-bold" : "enabled:hover:bg-[#f0f0f0]",
+                    on ? "font-bold" : "enabled:hover:bg-hover",
                   )}
                 >
                   {category}

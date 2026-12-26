@@ -2,6 +2,7 @@
 
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import type { ReactNode } from "react";
+import { frame } from "@/components/ui/frame";
 import { PlusIcon } from "@/components/ui/icons";
 import { inParens, Roll } from "@/components/ui/roll";
 import { cn } from "@/lib/cn";
@@ -140,7 +141,10 @@ export function PantryList<T extends Entry>({
                                 }
                                 whileTap={{ scale: 0.93 }}
                                 transition={SPRING.press}
-                                className="flex h-full min-h-27 w-full items-center justify-center rounded-tile bg-side text-ink-2 outline-[1.5px] outline-tile-aru -outline-offset-[1.5px] pc:min-h-31.5 pc:hover:outline-control"
+                                className={cn(
+                                  "flex h-full min-h-27 w-full items-center justify-center rounded-tile bg-side text-ink-2 outline-tile-aru pc:min-h-31.5 pc:hover:outline-control",
+                                  frame,
+                                )}
                               >
                                 <PlusIcon className="size-5" />
                               </motion.button>

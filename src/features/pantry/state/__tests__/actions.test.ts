@@ -10,7 +10,8 @@ import {
   updateSchema,
 } from "../../schema";
 import { createActions } from "../actions";
-import { createOutbox, PANTRY_KEY } from "../outbox";
+import { createOutbox } from "../outbox";
+import { pantryQuery } from "../pantry-query";
 import { createUi } from "../ui";
 
 const AT = "2026-12-15T03:00:00.000Z";
@@ -38,7 +39,7 @@ const stock: Item[] = CATALOG.slice(0, MANY).map(
 
 function setup(items: Item[]) {
   const client = new QueryClient();
-  client.setQueryData<Snapshot>(PANTRY_KEY, { items, changes: [] });
+  client.setQueryData<Snapshot>(pantryQuery.queryKey, { items, changes: [] });
   const outbox = createOutbox("user", client);
   const ui = createUi();
   return { outbox, ui, actions: createActions(outbox, ui, client) };

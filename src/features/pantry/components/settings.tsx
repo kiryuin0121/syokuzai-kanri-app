@@ -34,8 +34,7 @@ export function SettingsBody({
 }) {
   const { email, outbox, syncedAt, now } = usePantry();
   const leave = useLeave();
-  const [syncing, setSyncing] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [status, setStatus] = useState<"idle" | "syncing" | "failed">("idle");
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -51,19 +50,18 @@ export function SettingsBody({
       <h3 className={heading}>同期</h3>
       <button
         type="button"
-        disabled={syncing}
+        disabled={status === "syncing"}
         onClick={async () => {
-          setSyncing(true);
-          setFailed(!(await outbox.sync()));
-          setSyncing(false);
+          setStatus("syncing");
+          setStatus((await outbox.sync()) ? "idle" : "failed");
         }}
         className={cn(row, "transition-colors hover:bg-side")}
       >
         今すぐ同期
         <span role="status" className="text-14 text-ink-2">
-          {syncing ? (
+          {status === "syncing" ? (
             <Spinner label="同期中" />
-          ) : failed ? (
+          ) : status === "failed" ? (
             "同期できません"
           ) : (
             syncedLabel(syncedAt, Math.max(now, syncedAt))
