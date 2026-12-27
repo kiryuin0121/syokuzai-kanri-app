@@ -34,6 +34,7 @@ export function usePullToSync(
           ? { x: t.clientX, y: t.clientY }
           : null;
     };
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: 指の1つの動きの判定なので、分けると順番を追えない
     const onMove = (e: TouchEvent) => {
       if (!start) return;
       // 長押しの連続選択の間は、引っ張らない

@@ -42,6 +42,7 @@ const LOOK: Record<ItemState, string> = {
   nai: "bg-nai-bg outline-tile-nai",
 };
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: 分岐は、状態ごとの見た目の出し分けだけ
 export function Tile({
   name,
   icon,

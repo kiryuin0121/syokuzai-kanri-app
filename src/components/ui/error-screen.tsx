@@ -15,6 +15,7 @@ export function ErrorScreen({
   onRetry: () => void;
 }) {
   useEffect(() => {
+    // biome-ignore lint/suspicious/noConsole: 想定外の失敗を調べる手がかりを残す
     console.error(error);
   }, [error]);
   return (
