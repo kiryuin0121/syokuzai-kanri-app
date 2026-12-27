@@ -51,7 +51,7 @@ jobs:
         run: |
           files=
           if base=$(bash scripts/ci/base.sh "$GITHUB_EVENT_NAME" "$BASE") && [ "$GITHUB_EVENT_NAME" != schedule ]; then
-            files=$(git diff --no-renames --name-only "$(git merge-base "$base" HEAD)" HEAD)
+            files=$(git -c core.quotepath=off diff --no-renames --name-only "$(git merge-base "$base" HEAD)" HEAD)
           fi
           echo "base=$base" | tee -a "$GITHUB_OUTPUT"
           # 名前が空なら、全部を動かす

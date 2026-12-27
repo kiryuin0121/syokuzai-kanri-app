@@ -71,7 +71,10 @@ describe("関係のある検査だけを動かす", () => {
     [["AGENTS.md", ".agents/skills/submit/SKILL.md"], []],
     [[".codex/agents/reviewer.toml", ".github/CODEOWNERS"], []],
     [["src/features/pantry/__tests__/model.test.ts"], ["code"]],
-    [["scripts/ci/watch.sh"], ["code"]],
+    [["scripts/ci/watch.sh", "docs/説明.md"], []],
+    [[".github/exceptions/a.json"], ["code"]],
+    [[".claude/settings.json"], ["code"]],
+    [["vercel.json"], ["code", "build"]],
     [["e2e/pc.spec.ts"], ["code", "screen"]],
     [["src/app/page.tsx"], ["code", "screen", "build"]],
     [

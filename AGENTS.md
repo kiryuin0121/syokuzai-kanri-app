@@ -72,11 +72,11 @@ PR では、この範囲の変更が、GitHub で自動の警告になる（`scr
 文書、`AGENTS.md`、スキルのように、アプリの動きを変えない物だけを変えた時は、手順を軽くする。感覚で決めず、コミットした後に次の命令で決める。
 
 ```bash
-git diff --no-renames --name-only origin/main...HEAD | node scripts/ci/scope.mjs
+git -c core.quotepath=off diff --no-renames --name-only origin/main...HEAD | node scripts/ci/scope.mjs
 ```
 
 - `code=false` なら、`write-code`、`reviewer`、「基準の見直し」の表、手元の `npm run check`、アプリの起動を省く。代わりに、差分を1回読み、事実、リンク、秘密の情報がないことと、`AGENTS.md`、スキル、マニュアルが互いに矛盾しないことを確かめる。
-- `code=true` なら、1行の変更でも、全部の手順を行う。
+- `code=true` なら、1行の変更でも、全部の手順を行う。ただし `screen=false` なら、アプリの起動と「動作の確認」は省く。
 - GitHub と Vercel も同じ決まりで、関係のない検査とビルドを自動で省く。
 
 ### この環境での注意

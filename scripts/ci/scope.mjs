@@ -11,13 +11,18 @@ const ALL = ["code", "database", "screen", "build"];
 
 /** 上から順に、初めに当てはまった物を使う。どれにも当てはまらないファイルは、全部を動かす */
 const RULES = [
+  // Biome が書式を調べる物。崩れたまま main に入ると、後の関係のない PR が落ちる
+  [
+    /^(?:\.agents|\.codex|\.claude|\.github\/exceptions)\/.*\.(?:[cm]?[jt]sx?|jsonc?|css)$/,
+    ["code"],
+  ],
   // 人と AI が読む物。アプリの動きは変わらない
   [/^docs\/.+\.(?:md|toml|svg|png|jpe?g|gif|webp)$/, []],
   [/^(?:README|AGENTS|CLAUDE)\.md$/, []],
   [/^(?:\.agents|\.codex|\.claude)\//, []],
-  [/^\.worktreeinclude$/, []],
+  [/^(?:\.worktreeinclude|LICENSE)$/, []],
   // GitHub の設定。アプリのテストでは確かめられない
-  [/^\.github\/(?:CODEOWNERS$|pull_request_template\.md$|exceptions\/)/, []],
+  [/^\.github\/(?:CODEOWNERS|pull_request_template\.md|dependabot\.yml)$/, []],
   [/^\.github\/workflows\/(?:images|watch)\.yml$/, []],
   // テストと、検査の道具
   [
@@ -25,9 +30,12 @@ const RULES = [
     ["code", "database"],
   ],
   [/^scripts\/ci\/(?:neon-proxy\.mjs|compare-shots\.sh)$/, ["code", "screen"]],
-  [/^scripts\/ci\/(?:base|post-images|smoke|watch)\.sh$/, ["code"]],
+  [/^scripts\/ci\/(?:base|post-images|smoke|watch)\.sh$/, []],
   [/^scripts\/ci\/(?:risk|scope)\.mjs$/, ["code"]],
   [/^scripts\/db-copy\.mjs$/, ["code"]],
+  [/^\.git(?:ignore|attributes)$/, ["code"]],
+  // 公開の設定。画面のテストは、これを通さずにビルドする
+  [/^(?:scripts\/vercel-build\.mjs|vercel\.json)$/, ["code", "build"]],
   [/^(?:src\/(?:.+\/)?__tests__\/|biome\.json$|vitest\.config\.)/, ["code"]],
   [/^(?:e2e\/|playwright\.config\.)/, ["code", "screen"]],
   // アプリ。DB の検査は、prisma/ と部品が変わった時だけでよい
@@ -48,7 +56,10 @@ export function findNeeds(files) {
 
 /** 前に公開した版から変わったファイル。ブランチの初めての公開では、main と比べる */
 function changedOnVercel() {
-  const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
+  const git = (...args) =>
+    execFileSync("git", ["-c", "core.quotepath=off", ...args], {
+      encoding: "utf8",
+    });
   let from = process.env.VERCEL_GIT_PREVIOUS_SHA;
   if (!from) {
     if (process.env.VERCEL_ENV === "production") return "";
