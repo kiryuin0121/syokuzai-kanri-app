@@ -70,7 +70,7 @@ DB の変更が途中で失敗すると、その後の公開もすべて止ま�
 1. [Vercel の Storage](https://vercel.com/kiryuin0121/~/stores) で `syokuzai-kanri-db` を選び、「Open in Neon」を押す。
 2. 「Backup & Restore」で、おかしくなる前の時刻を選ぶ。先に中身を見てから戻す。
 
-DB の変更を含む PR をマージする前には、手元に控えを取ります。控えには利用者の情報が入るので、**リポジトリの外に置き、GitHub に上げません**。
+DB の変更を含む PR をマージする前には、手元に控えを取ります。控えを取る先は、`.env.local` に書かれた DB です。控えには利用者の情報が入るので、**リポジトリの外に置き、GitHub に上げません**。
 
 ```powershell
 node scripts/db-copy.mjs save <控えを置くフォルダ>
