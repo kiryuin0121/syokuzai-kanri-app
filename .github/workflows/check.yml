@@ -1,0 +1,41 @@
+name: 自動検査
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# 同じ PR に続けて push したら、古い検査は止める
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  # この名前を、main の保護の「必須の検査」に指定する。変える時は、保護の設定も直す
+  check:
+    name: 検査
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # ビルドは DB につながない。形だけを満たす、検査専用の値
+      DATABASE_URL: postgresql://check:check@localhost:5432/check
+      BETTER_AUTH_SECRET: only-for-automated-checks-not-a-real-secret
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      # 検査の中身は package.json の check で決める。手元の提出前の検査と同じもの
+      - run: npm run check
+      # ビルドには環境変数が要るので、上のダミー値があるここだけで行う
+      - name: ビルド
+        if: ${{ !cancelled() }}
+        run: npm run build

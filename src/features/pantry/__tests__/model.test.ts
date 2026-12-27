@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CATALOG, CATALOG_BY_ID, isPlace, withCatalog } from "../catalog";
+import SOURCE from "../catalog-data.json";
 import { dueLabel, isDueSoon, toDay } from "../date";
 import { applyOp, countToBuy, matches, similarCandidate } from "../model";
 import { addSchema, type Op, type Snapshot } from "../schema";
@@ -109,6 +110,11 @@ describe("検索", () => {
     expect(similarCandidate("ニンジン", new Set(["ninjin"]))).toBeNull();
     expect(similarCandidate("ビーツ", new Set())).toBeNull();
   });
+});
+
+it("候補は「id 表示名 読み」の形で書かれている", () => {
+  const lines = SOURCE.flatMap((s) => s.items);
+  expect(lines.filter((l) => !/^[a-z0-9]+ \S+ \S+$/.test(l))).toEqual([]);
 });
 
 it("候補の id と名前は重ならない", () => {
