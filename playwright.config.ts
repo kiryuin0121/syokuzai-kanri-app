@@ -22,18 +22,18 @@ export default defineConfig({
   projects: [
     {
       name: "sp",
-      testMatch: /(sp|auth)\.spec\.ts/,
+      testMatch: /(sp|auth|error)\.spec\.ts/,
       use: { ...devices["Pixel 7"], viewport: { width: 375, height: 812 } },
     },
     {
       // iPhone Duo を開いて横にした、Safari の表示の大きさ
       name: "duo",
-      testMatch: /duo\.spec\.ts/,
+      testMatch: /(duo|error)\.spec\.ts/,
       use: { ...devices["Pixel 7"], viewport: { width: 951, height: 585 } },
     },
     {
       name: "pc",
-      testMatch: /(pc|auth)\.spec\.ts/,
+      testMatch: /(pc|auth|error)\.spec\.ts/,
       use: {
         actionTimeout: 10_000,
         ...devices["Desktop Chrome"],
