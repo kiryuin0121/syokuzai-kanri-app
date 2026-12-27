@@ -98,6 +98,7 @@ model Item {
   /// 候補から加えた品は、候補の id。自分で登録した品は null
   candidateId String?
   name        String
+  memo        String?
   icon        String?
   category    String
   subcategory String?
