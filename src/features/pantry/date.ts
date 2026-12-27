@@ -39,3 +39,4 @@ export function syncedLabel(at: number, now: number) {
   const head = day === toDay(now) ? "今日" : shortDate(day);
   return `最後：${head} ${hm.format(new Date(at))}`;
 }
+// 試験
