@@ -26,7 +26,7 @@ env:
 
 jobs:
   # 文書だけの変更なら、下の重い検査を省く。
-  # main では、1つ前の版が「検査」に合格している時だけ省く。落ちた版が、次の文書の変更と一緒に公開されるのを防ぐ
+  # main では、「検査」に合格した直近の版と比べる。落ちた版が、次の変更と一緒に公開されるのを防ぐ
   scope:
     name: 変更の範囲
     runs-on: ubuntu-latest
@@ -35,6 +35,7 @@ jobs:
       contents: read
       checks: read
     outputs:
+      base: ${{ steps.scope.outputs.base }}
       docs_only: ${{ steps.scope.outputs.docs_only }}
     steps:
       - &checkout
@@ -42,23 +43,18 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: 検査を弱めていないか
-        run: node scripts/ci/check-pr.mjs "$BASE"
       - id: scope
-        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           docs_only=false
-          base_ok=false
-          case "$GITHUB_EVENT_NAME" in
-            pull_request) base_ok=true ;;
-            push)
-              base_ok=$(gh api --method GET "repos/$GITHUB_REPOSITORY/commits/$BASE/check-runs" -f check_name=検査 \
-                --jq '.check_runs | length > 0 and all(.conclusion == "success")' || echo false) ;;
-          esac
-          if [ "$base_ok" = true ] && git diff --no-renames --name-only "$(git merge-base "$BASE" HEAD)" HEAD | node scripts/ci/docs-only.mjs; then docs_only=true; fi
-          echo "docs_only=$docs_only" | tee -a "$GITHUB_OUTPUT"
+          if base=$(bash scripts/ci/base.sh "$GITHUB_EVENT_NAME" "$BASE") && [ "$GITHUB_EVENT_NAME" != schedule ] &&
+            git diff --no-renames --name-only "$(git merge-base "$base" HEAD)" HEAD | node scripts/ci/docs-only.mjs; then docs_only=true; fi
+          printf 'base=%s\ndocs_only=%s\n' "$base" "$docs_only" | tee -a "$GITHUB_OUTPUT"
+      - name: 検査を弱めていないか
+        run: node scripts/ci/check-pr.mjs "$FROM"
+        env:
+          FROM: ${{ steps.scope.outputs.base }}
 
   code:
     name: コード
@@ -99,7 +95,9 @@ jobs:
       - *checkout
       - *node
       - run: npm ci
-      - run: bash scripts/ci/check-migrations.sh "$BASE"
+      - run: bash scripts/ci/check-migrations.sh "$FROM"
+        env:
+          FROM: ${{ needs.scope.outputs.base }}
 
   screen:
     name: 画面のテスト (${{ matrix.project }})

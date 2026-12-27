@@ -13,7 +13,7 @@ const RISKS = [
   {
     name: "ログインと権限",
     files:
-      /^src\/(?:lib\/(?:auth|session|api)[^/]*|(?:proxy|middleware)\.ts|features\/auth\/|app\/api\/)/,
+      /^(?:src\/)?(?:lib\/(?:auth|session|api)[^/]*|(?:proxy|middleware)\.ts|features\/auth\/|app\/api\/)/,
     look: "ほかの人のデータが見えたり、ログインできなくなったりするおそれがあります。頼んだ覚えのない変更なら、承認しないでください",
   },
   {
