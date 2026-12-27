@@ -25,16 +25,36 @@ env:
   BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
 
 jobs:
-  code:
-    name: コード
+  # 文書だけの変更なら、下の重い検査を省く。毎日の検査では省かない
+  scope:
+    name: 変更の範囲
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.scope.outputs.docs_only }}
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: 検査を弱めていないか
+        run: node scripts/ci/check-pr.mjs "$BASE"
+      - id: scope
+        if: ${{ !cancelled() }}
+        run: |
+          docs_only=false
+          if [ "$GITHUB_EVENT_NAME" != schedule ] && git diff --no-renames --name-only "$(git merge-base "$BASE" HEAD)" HEAD | node scripts/ci/docs-only.mjs; then docs_only=true; fi
+          echo "docs_only=$docs_only" | tee -a "$GITHUB_OUTPUT"
+
+  code:
+    name: コード
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - *checkout
       - &node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -43,12 +63,11 @@ jobs:
       - run: npm ci
       # 検査の中身は package.json の check で決める。手元の提出前の検査と同じもの
       - run: npm run check
-      - name: 検査を弱めていないか
-        if: ${{ !cancelled() }}
-        run: node scripts/ci/check-pr.mjs "$BASE"
 
   database:
     name: DB の変更
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services: &postgres
@@ -71,6 +90,8 @@ jobs:
 
   screen:
     name: 画面のテスト (${{ matrix.project }})
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -123,11 +144,18 @@ jobs:
   result:
     name: 検査
     if: ${{ always() }}
-    needs: [code, database, screen]
+    needs: [scope, code, database, screen]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: すべて合格したか
         env:
-          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
-        run: test "$FAILED" = false
+          DOCS_ONLY: ${{ needs.scope.outputs.docs_only }}
+          SCOPE: ${{ needs.scope.result }}
+          OTHERS: ${{ needs.code.result }} ${{ needs.database.result }} ${{ needs.screen.result }}
+        run: |
+          echo "変更の範囲: $SCOPE、ほか: $OTHERS、文書だけ: $DOCS_ONLY"
+          test "$SCOPE" = success
+          # 省いてよいのは、文書だけの時だけ
+          if [ "$DOCS_ONLY" = true ]; then want="skipped skipped skipped"; else want="success success success"; fi
+          test "$OTHERS" = "$want"

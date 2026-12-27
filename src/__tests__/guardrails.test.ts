@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { findLostData } from "../../scripts/ci/check-data.mjs";
 import { isRiskySql } from "../../scripts/ci/check-pr.mjs";
+import { isDocsOnly } from "../../scripts/ci/docs-only.mjs";
 import { describeRisks, findRisks } from "../../scripts/ci/risk.mjs";
 
 describe("DB の変更", () => {
@@ -58,6 +59,13 @@ describe("DB の変更", () => {
     const after = { item: [{ id: "1", due: null, memo: "" }, { id: "2" }] };
     expect(findLostData(before, after)).toEqual([]);
   });
+});
+
+test("検査を省くのは、文書だけの時に限る", () => {
+  expect(isDocsOnly(["README.md", "docs/icons/a.svg"])).toBe(true);
+  expect(isDocsOnly(["README.md", "src/a.ts"])).toBe(false);
+  expect(isDocsOnly(["AGENTS.md"])).toBe(false);
+  expect(isDocsOnly([])).toBe(false);
 });
 
 describe("承認する人への警告", () => {

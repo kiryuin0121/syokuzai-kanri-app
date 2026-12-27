@@ -4,10 +4,12 @@
 # 使い方: post-images.sh <画像のフォルダ> <main か PR の番号> [検査の結果]。GH_TOKEN と GITHUB_REPOSITORY が要る
 set -euo pipefail
 images=$(realpath "$1") target=$2 conclusion=${3:-success}
-risk=$(realpath "$(dirname "$0")/risk.mjs")
+ci=$(realpath "$(dirname "$0")")
 repo=$GITHUB_REPOSITORY
 marker='<!-- 変更前後の画像 -->'
 [[ $target =~ ^(main|[0-9]+)$ ]] || exit 1
+# 文書だけの変更では画面を撮らない。見比べる元を、空で上書きしない
+if [ "$target" = main ] && [ -z "$(find "$images" -name '*.png' -print -quit)" ]; then exit 0; fi
 dir=$([ "$target" = main ] && echo main || echo "pr/$target")
 
 work=$(mktemp -d)
@@ -47,18 +49,20 @@ base="https://raw.githubusercontent.com/$repo/$(git rev-parse HEAD)/$dir"
 gh api "repos/$repo/pulls/$target/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)' > files.txt
 {
   echo "$marker"
-  node "$risk" < files.txt
+  node "$ci/risk.mjs" < files.txt
   echo
   echo "## 変わった画面"
   echo
-  if [ "$conclusion" != success ]; then
+  if node "$ci/docs-only.mjs" < files.txt; then
+    echo "文書だけの変更なので、画面のテストと撮影を省きました。"
+  elif [ "$conclusion" != success ]; then
     echo "**検査に合格していないので、足りない画像があるかもしれません。まだ承認しないでください。**"
     echo
   fi
   shopt -s nullglob
   files=("$dir"/*.after.png)
   if [ ${#files[@]} -eq 0 ]; then
-    [ "$conclusion" != success ] || echo "自動で撮った画面には、見た目の変化がありません。撮っていない画面と、画面の外にはみ出した部分は分かりません。"
+    [ "$conclusion" != success ] || node "$ci/docs-only.mjs" < files.txt || echo "自動で撮った画面には、見た目の変化がありません。撮っていない画面と、画面の外にはみ出した部分は分かりません。"
   else
     echo "| 画面 | 変更前 | 変更後 |"
     echo "|---|---|---|"
