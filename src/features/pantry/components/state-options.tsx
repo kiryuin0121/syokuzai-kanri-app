@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import { frame, frameSelected } from "@/components/ui/frame";
 import { CheckIcon, CrossMark } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { SPRING } from "@/lib/springs";
@@ -47,10 +48,9 @@ export function StateOptions({
             whileTap={{ scale: 0.95 }}
             transition={SPRING.press}
             className={cn(
-              "relative h-30 flex-1 select-none rounded-option bg-white pt-5 text-center outline-[1.5px] -outline-offset-[1.5px] transition-[outline-color,outline-width,outline-offset] duration-200",
-              on
-                ? "outline-[3px] -outline-offset-[3px] outline-ink"
-                : "outline-option hover:outline-control",
+              "relative h-30 flex-1 select-none rounded-option bg-white pt-5 text-center transition-[outline-color,outline-width,outline-offset] duration-200",
+              frame,
+              on ? frameSelected : "outline-option hover:outline-control",
             )}
           >
             <span className="flex h-13 items-center justify-center">

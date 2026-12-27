@@ -6,8 +6,8 @@ import {
   Prisma,
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { compareItems, withCatalogIcon } from "./catalog";
-import { RECENT_LIMIT } from "./model";
+import { compareItems, withCatalog } from "./catalog";
+import { groupUpdates, itemsBefore, RECENT_LIMIT } from "./model";
 import {
   type addSchema,
   type Change,
@@ -22,7 +22,7 @@ import {
 type Tx = Prisma.TransactionClient;
 
 const toItem = (r: ItemRow): Item =>
-  withCatalogIcon({
+  withCatalog({
     id: r.id,
     candidateId: r.candidateId,
     name: r.name,
@@ -37,7 +37,7 @@ const toItem = (r: ItemRow): Item =>
 
 const toPastItem = (json: unknown) => {
   const item = itemSchema.nullable().parse(json);
-  return item && withCatalogIcon(item);
+  return item && withCatalog(item);
 };
 
 const toChange = (r: ChangeRow): Change => ({
@@ -149,14 +149,6 @@ export const updateItems = (
       const before = current.get(u.id);
       if (!before) continue;
       const after = { ...before, ...u, updatedAt: input.at };
-      await tx.item.update({
-        where: { id: u.id, userId },
-        data: {
-          state: u.state,
-          due: u.due ? new Date(u.due) : null,
-          updatedAt: input.at,
-        },
-      });
       changes.push({
         id: input.changeIds[n],
         itemId: u.id,
@@ -164,6 +156,16 @@ export const updateItems = (
         after,
         bought: input.bought,
         createdAt: input.at,
+      });
+    }
+    for (const { ids, state, due } of groupUpdates(input.updates)) {
+      await tx.item.updateMany({
+        where: { userId, id: { in: ids } },
+        data: {
+          state,
+          due: due ? new Date(due) : null,
+          updatedAt: input.at,
+        },
       });
     }
     await record(tx, userId, changes);
@@ -205,16 +207,18 @@ export const undoChanges = (
   prisma.$transaction(
     async (tx) => {
       const where = { userId, id: { in: input.changeIds } };
-      const rows = await tx.change.findMany({ where });
-      for (const { itemId, before } of rows.map(toChange)) {
-        await tx.item.deleteMany({ where: { userId, id: itemId } });
-        if (before) {
-          await tx.item.createMany({
-            data: [toRow(userId, before)],
-            skipDuplicates: true,
-          });
-        }
-      }
+      const rows = await tx.change.findMany({
+        where,
+        orderBy: { createdAt: "asc" },
+      });
+      const before = itemsBefore(rows.map(toChange));
+      await tx.item.deleteMany({
+        where: { userId, id: { in: [...before.keys()] } },
+      });
+      await tx.item.createMany({
+        data: [...before.values()].flatMap((i) => (i ? toRow(userId, i) : [])),
+        skipDuplicates: true,
+      });
       await tx.change.deleteMany({ where });
       return read(tx, userId);
     },

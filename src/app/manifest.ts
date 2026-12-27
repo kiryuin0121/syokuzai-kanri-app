@@ -8,6 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: APP_DESCRIPTION,
     start_url: "/",
     display: "standalone",
+    // 端末に渡す色なので、globals.css の変数を使えない。--color-white と同じ値
     background_color: "#ffffff",
     theme_color: "#ffffff",
     icons: [

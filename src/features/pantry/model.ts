@@ -68,6 +68,34 @@ export function applyOp(snapshot: Snapshot, op: Op): Snapshot {
   };
 }
 
+/**
+ * 同じ内容に変える品を1組にまとめ、1度の問い合わせで書き込めるようにする。
+ * 同じ品が2度あれば、後の内容にする
+ */
+export function groupUpdates(updates: Pick<Item, "id" | "state" | "due">[]) {
+  const groups = new Map<
+    string,
+    { state: Item["state"]; due: Item["due"]; ids: string[] }
+  >();
+  const last = new Map(updates.map((u) => [u.id, u]));
+  for (const { id, state, due } of last.values()) {
+    const key = `${state}:${due}`;
+    const group = groups.get(key);
+    if (group) group.ids.push(id);
+    else groups.set(key, { state, due, ids: [id] });
+  }
+  return [...groups.values()];
+}
+
+/** 品ごとに、最初の変更の前の姿へ戻す。変更は古い順に渡す。null は、まだ加えていなかった品 */
+export function itemsBefore(changes: Pick<Change, "itemId" | "before">[]) {
+  const before = new Map<string, Item | null>();
+  for (const c of changes) {
+    if (!before.has(c.itemId)) before.set(c.itemId, c.before);
+  }
+  return before;
+}
+
 export const isToBuy = (i: Pick<Item, "state">) => i.state !== "aru";
 export const countToBuy = (items: Pick<Item, "state">[]) =>
   items.filter(isToBuy).length;

@@ -45,6 +45,16 @@ export function useInventory(query = "") {
   };
 }
 
+/** 複数選択の品。ほかの端末で外された品は除く */
+export function useMultiItems() {
+  const { snapshot } = usePantry();
+  const multi = useUi((s) => s.multi);
+  return multi.flatMap((id) => snapshot.items.find((i) => i.id === id) ?? []);
+}
+
+/** 在庫一覧に出す品と、数 */
+export type Inventory = ReturnType<typeof useInventory>;
+
 export type Candidate = {
   key: string;
   name: string;
@@ -104,3 +114,5 @@ export function useCandidates(query: string) {
     remaining: countByCategory(all),
   };
 }
+
+export type Candidates = ReturnType<typeof useCandidates>;

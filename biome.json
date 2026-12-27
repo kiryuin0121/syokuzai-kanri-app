@@ -1,25 +1,126 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.4.2/schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
   "files": {
     "ignoreUnknown": true,
     "includes": ["**", "!node_modules", "!.next", "!dist", "!build"]
   },
-  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2 },
-  "css": { "parser": { "tailwindDirectives": true } },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
   "linter": {
     "enabled": true,
     "rules": {
       "recommended": true,
-      "a11y": { "useSemanticElements": "off" }
+      "a11y": {
+        "useSemanticElements": "off"
+      },
+      "correctness": {
+        "noNestedComponentDefinitions": "error",
+        "noReactPropAssignments": "error"
+      },
+      "style": {
+        "noProcessEnv": "error",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "@/lib/prisma": "DB の読み書きは、データアクセス層（server.ts）で行ってください"
+            },
+            "patterns": [
+              {
+                "group": ["@/generated/prisma/*"],
+                "message": "DB の読み書きは、データアクセス層（server.ts）で行ってください"
+              }
+            ]
+          }
+        }
+      },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error"
+      }
     },
-    "domains": { "next": "recommended", "react": "recommended" }
+    "domains": {
+      "next": "recommended",
+      "react": "recommended"
+    }
   },
   "overrides": [
     {
       "includes": ["src/components/ui/icons.tsx"],
-      "linter": { "rules": { "a11y": { "noSvgWithoutTitle": "off" } } }
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noSvgWithoutTitle": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/lib/**",
+        "src/features/*/server.ts",
+        "prisma/**",
+        "scripts/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/env.ts",
+        "src/lib/**",
+        "*.config.*",
+        "scripts/**",
+        "prisma/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noProcessEnv": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["e2e/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noProcessEnv": "off"
+          },
+          "nursery": {
+            "noPlaywrightWaitForTimeout": "error",
+            "noPlaywrightMissingAwait": "error",
+            "noPlaywrightElementHandle": "error",
+            "noPlaywrightUselessAwait": "error"
+          }
+        }
+      }
     }
   ],
-  "assist": { "actions": { "source": { "organizeImports": "on" } } }
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  }
 }

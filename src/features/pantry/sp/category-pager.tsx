@@ -3,7 +3,7 @@
 import { animate } from "motion/react";
 import { type ReactNode, useEffect, useEffectEvent, useRef } from "react";
 import { spring } from "@/lib/springs";
-import type { CategoryScroll } from "../use-category-scroll";
+import type { CategoryScroll } from "../scroll/use-category-scroll";
 
 /** 画面の左端は、ブラウザの「戻る」のスワイプに譲る */
 const EDGE = 20;

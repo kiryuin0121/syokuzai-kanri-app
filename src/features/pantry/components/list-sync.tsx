@@ -8,7 +8,7 @@ import {
   useTransform,
 } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { cn } from "@/lib/cn";
+import { Spinner } from "@/components/ui/button";
 import { spring } from "@/lib/springs";
 import { usePantry } from "../state/provider";
 
@@ -134,16 +134,7 @@ export function SyncStatus({ sync: { y, phase } }: { sync: ListSync }) {
       style={{ opacity, height: SYNC_HOLD }}
       className="absolute inset-x-0 top-0 flex items-center justify-center gap-2.5 text-14 text-ink-2"
     >
-      {!result && (
-        <motion.span
-          aria-hidden
-          style={{ rotate }}
-          className={cn(
-            "size-5 rounded-full border-[2.5px] border-current border-r-transparent",
-            phase === "syncing" && "animate-spin",
-          )}
-        />
-      )}
+      {!result && <Spinner spinning={phase === "syncing"} style={{ rotate }} />}
       {TEXT[phase]}
     </motion.div>
   );

@@ -1,10 +1,11 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { persist } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
-import type { Op, Snapshot } from "../schema";
-import { ApiError, fetchSnapshot, sendOp } from "./api";
+import type { Op } from "../schema";
+import { ApiError, sendOp } from "./api";
+import { pantryQuery } from "./pantry-query";
 
-export const PANTRY_KEY = ["pantry"] as const;
+const { queryKey } = pantryQuery;
 
 type OutboxState = {
   /** まだサーバーへ送り終えていない操作。古い順 */
@@ -37,6 +38,10 @@ async function withRetry<T>(run: () => Promise<T>) {
 /**
  * 操作はすぐ画面に当て、裏で1つずつ順に送る。
  * 送り終えていない操作は localStorage に残るので、通信が切れても、画面を閉じても失われない。
+ *
+ * Zustand は store を1つにまとめることを勧めているが、ui（ui.ts）とは分ける。
+ * こちらだけを利用者ごとに端末へ保存するため。まとめると、検索の文字を打つたびに保存が走り、
+ * ログアウトで消す範囲も選び分けることになる。2つに同じ値は持たない
  */
 export function createOutbox(userId: string, client: QueryClient) {
   const store = createStore<OutboxState>()(
@@ -56,13 +61,13 @@ export function createOutbox(userId: string, client: QueryClient) {
       if (!op) return;
       try {
         const snapshot = await withRetry(() => sendOp(op));
-        await client.cancelQueries({ queryKey: PANTRY_KEY });
-        client.setQueryData<Snapshot>(PANTRY_KEY, snapshot);
+        await client.cancelQueries({ queryKey });
+        client.setQueryData(queryKey, snapshot);
         // 同じ操作は2度当てても結果が変わらない。新しい在庫が画面に届いてから外す
         await wait(30);
       } catch (e) {
         if (!isRejected(e)) throw e;
-        void client.invalidateQueries({ queryKey: PANTRY_KEY });
+        void client.invalidateQueries({ queryKey });
       }
       store.setState((s) => ({ ops: s.ops.filter((o) => o.opId !== op.opId) }));
     }
@@ -75,8 +80,7 @@ export function createOutbox(userId: string, client: QueryClient) {
         await flush();
         if (refetch) {
           await client.fetchQuery({
-            queryKey: PANTRY_KEY,
-            queryFn: ({ signal }) => fetchSnapshot(signal),
+            ...pantryQuery,
             staleTime: 0,
           });
         }
@@ -98,7 +102,7 @@ export function createOutbox(userId: string, client: QueryClient) {
   /** 読んだばかりで、送る操作もない */
   function isFresh() {
     const { ops, status } = store.getState();
-    const at = client.getQueryState(PANTRY_KEY)?.dataUpdatedAt ?? 0;
+    const at = client.getQueryState(queryKey)?.dataUpdatedAt ?? 0;
     const age = Date.now() - at;
     return age >= 0 && age < FRESH_MS && !ops.length && status === "idle";
   }

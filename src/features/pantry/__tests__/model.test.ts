@@ -1,9 +1,17 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CATALOG, CATALOG_BY_ID, withCatalogIcon } from "../catalog";
+import { CATALOG, CATALOG_BY_ID, isPlace, withCatalog } from "../catalog";
+import SOURCE from "../catalog-data.json";
 import { dueLabel, isDueSoon, toDay } from "../date";
-import { applyOp, countToBuy, matches, similarCandidate } from "../model";
-import type { Op, Snapshot } from "../schema";
+import {
+  applyOp,
+  countToBuy,
+  groupUpdates,
+  itemsBefore,
+  matches,
+  similarCandidate,
+} from "../model";
+import { addSchema, type Op, type Snapshot } from "../schema";
 
 const AT = "2026-12-15T03:00:00.000Z";
 const uuid = () => crypto.randomUUID();
@@ -76,6 +84,52 @@ describe("操作を在庫に当てる", () => {
   });
 });
 
+describe("まとめて書き込む組", () => {
+  const u = (id: string, state: "aru" | "nai", due: string | null = null) => ({
+    id,
+    state,
+    due,
+  });
+
+  it("状態と期限が同じ品を、1組にする", () => {
+    expect(
+      groupUpdates([
+        u("a", "nai"),
+        u("b", "nai", "2026-12-20"),
+        u("c", "nai"),
+        u("d", "aru"),
+      ]),
+    ).toEqual([
+      { state: "nai", due: null, ids: ["a", "c"] },
+      { state: "nai", due: "2026-12-20", ids: ["b"] },
+      { state: "aru", due: null, ids: ["d"] },
+    ]);
+  });
+
+  it("同じ品が2度あれば、後の内容だけにする", () => {
+    expect(groupUpdates([u("a", "nai"), u("a", "aru")])).toEqual([
+      { state: "aru", due: null, ids: ["a"] },
+    ]);
+  });
+
+  it("何もなければ、組もない", () => {
+    expect(groupUpdates([])).toEqual([]);
+  });
+
+  it("同じ品を2度変えていたら、最初に変える前へ戻す", () => {
+    const [first, second] = applyOp(empty, addOp("ninjin", "tofu")).items;
+    const before = itemsBefore([
+      { itemId: "a", before: first },
+      { itemId: "a", before: second },
+      { itemId: "b", before: null },
+    ]);
+    expect([...before]).toEqual([
+      ["a", first],
+      ["b", null],
+    ]);
+  });
+});
+
 describe("日付", () => {
   it("日本時間で日が変わる", () => {
     expect(toDay("2026-12-14T14:59:59Z")).toBe("2026-12-14");
@@ -111,6 +165,11 @@ describe("検索", () => {
   });
 });
 
+it("候補は「id 表示名 読み」の形で書かれている", () => {
+  const lines = SOURCE.flatMap((s) => s.items);
+  expect(lines.filter((l) => !/^[a-z0-9]+ \S+ \S+$/.test(l))).toEqual([]);
+});
+
 it("候補の id と名前は重ならない", () => {
   expect(new Set(CATALOG.map((c) => c.id)).size).toBe(CATALOG.length);
   expect(new Set(CATALOG.map((c) => c.name)).size).toBe(CATALOG.length);
@@ -123,8 +182,77 @@ it("すべての候補に絵のファイルがある", () => {
   expect(missing).toEqual([]);
 });
 
-it("候補の品の絵は目録で決まり、自分で登録した品の絵は変わらない", () => {
+it("候補の品の絵と分類は目録で決まり、自分で登録した品は変わらない", () => {
   const icon = null;
-  expect(withCatalogIcon({ candidateId: "renkon", icon }).icon).toBe("renkon");
-  expect(withCatalogIcon({ candidateId: null, icon }).icon).toBeNull();
+  const old = { icon, category: "調味料・油・粉", subcategory: null };
+  expect(withCatalog({ candidateId: "renkon", ...old })).toMatchObject({
+    icon: "renkon",
+    category: "野菜",
+    subcategory: "根もの・いも",
+  });
+  expect(withCatalog({ candidateId: "jam", ...old })).toMatchObject({
+    category: "主食",
+    subcategory: "パン",
+  });
+  const mine = {
+    candidateId: null,
+    icon,
+    category: "野菜",
+    subcategory: "葉もの",
+  };
+  expect(withCatalog(mine)).toEqual(mine);
+});
+
+it("なくなった分類にある自分の品は、今の分類へ移る", () => {
+  const item = { candidateId: null, icon: null, subcategory: null };
+  expect(withCatalog({ ...item, category: "冷凍" })).toMatchObject({
+    category: "冷凍食品",
+    subcategory: null,
+  });
+  expect(withCatalog({ ...item, category: "乾物・海藻・漬物" })).toMatchObject({
+    category: "乾物・漬物",
+    subcategory: "乾物",
+  });
+});
+
+it("自分で登録した品が置かれうる分類は、すべて今の分類にある", () => {
+  for (const category of [
+    "果物",
+    "主食",
+    "冷凍",
+    "乾物・海藻・漬物",
+    "調味料・油・粉",
+  ]) {
+    const moved = withCatalog({
+      candidateId: null,
+      icon: null,
+      category,
+      subcategory: null,
+    });
+    expect(isPlace(moved)).toBe(true);
+  }
+});
+
+it("目録を変える前に端末に残った追加も、今の目録の名前と分類で受け取る", () => {
+  const parsed = addSchema.parse({
+    items: [
+      {
+        id: uuid(),
+        candidateId: "tsunakan",
+        name: "ツナ・さば缶",
+        icon: "tsunakan",
+        category: "乾物・海藻・漬物",
+        subcategory: null,
+        state: "aru",
+        due: null,
+      },
+    ],
+    changeIds: [uuid()],
+    at: AT,
+  });
+  expect(parsed.items[0]).toMatchObject({
+    name: "ツナ缶",
+    category: "缶詰",
+    subcategory: null,
+  });
 });

@@ -4,6 +4,7 @@
   /* 色（実装指示書 2） */
   --color-*: initial;
   --color-white: #ffffff;
+  --color-black: #000000;
   --color-ink: #222222;
   --color-ink-2: #5c5c5c;
   --color-ink-hover: #404040;
@@ -21,6 +22,7 @@
   --color-option: #c9c9c9;
   --color-side: #fafafa;
   --color-side-active: #eaeaea;
+  --color-hover: #f0f0f0;
   --color-mono: #e4e4e4;
   --color-mono-ink: #444444;
   --color-highlight: #ffe98a;
@@ -36,6 +38,7 @@
   --radius-button: 1.5rem;
 
   --shadow-toast: 0 4px 12px rgb(0 0 0 / 0.18);
+  --shadow-push: -8px 0 24px rgb(0 0 0 / 0.12);
 
   /* 文字の大きさ。text-15 は、基準の画面で 15px */
   --text-12: 0.75rem;

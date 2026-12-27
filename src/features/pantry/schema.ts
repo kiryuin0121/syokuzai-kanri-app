@@ -4,9 +4,12 @@ import { CATALOG_BY_ID, ICONS, isPlace } from "./catalog";
 export const STATES = ["aru", "suk", "nai"] as const;
 export const STATE_LABEL = { aru: "ある", suk: "少ない", nai: "ない" } as const;
 
+/** 1つの操作で送れる品の数。これより多い時は、操作を分けて送る（state/actions.ts） */
+export const OP_LIMIT = 200;
+
 const stateSchema = z.enum(STATES);
 const dueSchema = z.iso.date().nullable();
-const idsSchema = z.array(z.uuid()).min(1).max(200);
+const idsSchema = z.array(z.uuid()).min(1).max(OP_LIMIT);
 
 export const nameSchema = z
   .string()
@@ -41,7 +44,11 @@ export const snapshotSchema = z.object({
   changes: z.array(changeSchema),
 });
 
-/** 一覧に加える品。候補の品は目録の名前と分類を、自分で登録した品は分類と絵を確かめる */
+/**
+ * 一覧に加える品。自分で登録した品は分類と絵を確かめる。
+ * 候補の品は目録にあることだけを確かめ、名前・絵・分類は目録の値で保存する
+ * （目録を変える前に端末に残った操作も、今の目録に合わせて受け取る）
+ */
 const newItemSchema = itemSchema
   .omit({ createdAt: true, updatedAt: true })
   .refine(
@@ -49,23 +56,29 @@ const newItemSchema = itemSchema
       if (v.candidateId === null) {
         return isPlace(v) && (v.icon === null || ICONS.includes(v.icon));
       }
-      const c = CATALOG_BY_ID.get(v.candidateId);
-      return (
-        c !== undefined &&
-        c.name === v.name &&
-        c.category === v.category &&
-        c.subcategory === v.subcategory
-      );
+      return CATALOG_BY_ID.has(v.candidateId);
     },
     { error: "候補にない内容です" },
-  );
+  )
+  .transform((v) => {
+    const c = CATALOG_BY_ID.get(v.candidateId ?? "");
+    return c
+      ? {
+          ...v,
+          name: c.name,
+          icon: c.icon,
+          category: c.category,
+          subcategory: c.subcategory,
+        }
+      : v;
+  });
 
 const at = z.iso.datetime();
 const sameLength = { error: "記録の数が合いません" };
 
 export const addSchema = z
   .object({
-    items: z.array(newItemSchema).min(1).max(200),
+    items: z.array(newItemSchema).min(1).max(OP_LIMIT),
     changeIds: idsSchema,
     at,
   })
@@ -76,7 +89,7 @@ export const updateSchema = z
     updates: z
       .array(z.object({ id: z.uuid(), state: stateSchema, due: dueSchema }))
       .min(1)
-      .max(200),
+      .max(OP_LIMIT),
     bought: z.boolean(),
     changeIds: idsSchema,
     at,

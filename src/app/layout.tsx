@@ -1,15 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { BIZ_UDPGothic } from "next/font/google";
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/app";
+import { biz } from "./font";
 import "./globals.css";
-
-const biz = BIZ_UDPGothic({
-  weight: ["400", "700"],
-  variable: "--font-biz",
-  display: "swap",
-  // 日本語の字形は細かく分かれていて、使う分だけ読み込まれる
-  preload: false,
-});
 
 export const metadata: Metadata = {
   title: APP_NAME,
@@ -23,6 +15,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  // ブラウザ本体に渡す色なので、globals.css の変数を使えない。--color-white と同じ値
   themeColor: "#ffffff",
 };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { animate, motion } from "motion/react";
+import { animate, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
 import { spring } from "@/lib/springs";
@@ -20,6 +20,7 @@ export function CategoryTabs({
   tabClassName?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
 
   useEffect(() => {
     const box = ref.current;
@@ -31,6 +32,10 @@ export function CategoryTabs({
       0,
       Math.min(on.offsetLeft - 120, box.scrollWidth - box.clientWidth),
     );
+    if (reduced) {
+      box.scrollLeft = to;
+      return;
+    }
     const run = animate(box.scrollLeft, to, {
       ...spring(0.5),
       onUpdate: (v) => {
@@ -38,7 +43,7 @@ export function CategoryTabs({
       },
     });
     return () => run.stop();
-  }, [current]);
+  }, [current, reduced]);
 
   return (
     <nav
