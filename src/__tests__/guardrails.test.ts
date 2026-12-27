@@ -5,8 +5,8 @@ import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { findLostData } from "../../scripts/ci/check-data.mjs";
 import { isRiskySql } from "../../scripts/ci/check-pr.mjs";
-import { isDocsOnly } from "../../scripts/ci/docs-only.mjs";
 import { describeRisks, findRisks } from "../../scripts/ci/risk.mjs";
+import { findNeeds } from "../../scripts/ci/scope.mjs";
 
 describe("DB の変更", () => {
   test.each([
@@ -64,13 +64,29 @@ describe("DB の変更", () => {
   });
 });
 
-test("検査を省くのは、文書だけの時に限る", () => {
-  expect(isDocsOnly(["README.md", "docs/icons/a.svg"])).toBe(true);
-  expect(isDocsOnly(["README.md", "src/a.ts"])).toBe(false);
-  expect(isDocsOnly(["AGENTS.md"])).toBe(false);
-  expect(isDocsOnly(["docs/codex-personal.zh.toml"])).toBe(false);
-  expect(isDocsOnly(["docs/AGENTS.md"])).toBe(false);
-  expect(isDocsOnly([])).toBe(false);
+describe("関係のある検査だけを動かす", () => {
+  const ALL = ["code", "database", "screen", "build"];
+  test.each([
+    [["README.md", "docs/icons/a.svg"], []],
+    [["AGENTS.md", ".agents/skills/submit/SKILL.md"], []],
+    [[".codex/agents/reviewer.toml", ".github/CODEOWNERS"], []],
+    [["src/features/pantry/__tests__/model.test.ts"], ["code"]],
+    [["scripts/ci/watch.sh"], ["code"]],
+    [["e2e/pc.spec.ts"], ["code", "screen"]],
+    [["src/app/page.tsx"], ["code", "screen", "build"]],
+    [
+      ["AGENTS.md", "src/app/page.tsx"],
+      ["code", "screen", "build"],
+    ],
+    [["prisma/schema.prisma"], ALL],
+    [["package-lock.json"], ALL],
+    [[".github/workflows/check.yml"], ALL],
+    [["docs/a.ts"], ALL],
+    [["知らないファイル"], ALL],
+    [[], ALL],
+  ])("%j", (files, needs) => {
+    expect(findNeeds(files)).toEqual(needs);
+  });
 });
 
 describe("承認する人への警告", () => {

@@ -10,7 +10,7 @@ description: 変更をコミットし、検査と見直しをして PR を作る
 1. `git status` で、新しいファイルも含めて全部を確かめる。変更したファイルと内容を平易な言葉で示し、秘密の情報や関係のないファイルがないことを確認する。
 2. 提出してよいかを聞く。了承を得たら、対象のファイルだけを `git add` し、日本語のメッセージでコミットする。
 3. `git fetch` をして、`origin/main` が進んでいれば `git merge origin/main` で取り込む。衝突したら、両方の変更を残す形で直す。どちらを残すか決められない時は聞く。
-   ここで `AGENTS.md` の「文書だけの変更」に当たるかを、命令で決める。当たれば、差分を1回読み、`node scripts/ci/check-pr.mjs origin/main` だけを通して、7 に進む。
+   ここで `AGENTS.md` の「アプリに関わらない変更」に当たるかを、命令で決める。当たれば、差分を1回読み、`node scripts/ci/check-pr.mjs origin/main` だけを通して、7 に進む。
 4. `npm run check` と `node scripts/ci/check-pr.mjs origin/main` を通す。今回の変更と関係のない失敗は、直さずに報告する。
 5. `git diff origin/main...HEAD` を対象に、`write-code` の「提出の前の見直し」を行う。続けて、`reviewer` エージェント（`.codex/agents/reviewer.toml`）に見直しを頼む。書いた側の説明や考えは渡さない。指摘を直したら、もう一度だけ頼む。使えない時は、そのことを PR に書く。終わったら `git status` で、見直し役がファイルを変えていないことを確かめる。
 6. 直した時は、コミットして 4 に戻る。

@@ -8,7 +8,7 @@ ci=$(realpath "$(dirname "$0")")
 repo=$GITHUB_REPOSITORY
 marker='<!-- 変更前後の画像 -->'
 [[ $target =~ ^(main|[0-9]+)$ ]] || exit 1
-# 文書だけの変更では画面を撮らない。見比べる元を、空で上書きしない
+# 画面に関わらない変更では、画面を撮らない。見比べる元を、空で上書きしない
 if [ "$target" = main ] && [ -z "$(find "$images" -name '*.png' -print -quit)" ]; then exit 0; fi
 dir=$([ "$target" = main ] && echo main || echo "pr/$target")
 
@@ -53,8 +53,8 @@ gh api "repos/$repo/pulls/$target/files" --paginate --jq '.[] | .filename, (.pre
   echo
   echo "## 変わった画面"
   echo
-  if node "$ci/docs-only.mjs" < files.txt; then
-    echo "文書だけの変更なので、画面のテストと撮影を省きました。"
+  if node "$ci/scope.mjs" skip screen < files.txt; then
+    echo "画面に関わらない変更なので、画面のテストと撮影を省きました。"
   elif [ "$conclusion" != success ]; then
     echo "**検査に合格していないので、足りない画像があるかもしれません。まだ承認しないでください。**"
     echo
@@ -62,7 +62,7 @@ gh api "repos/$repo/pulls/$target/files" --paginate --jq '.[] | .filename, (.pre
   shopt -s nullglob
   files=("$dir"/*.after.png)
   if [ ${#files[@]} -eq 0 ]; then
-    [ "$conclusion" != success ] || node "$ci/docs-only.mjs" < files.txt || echo "自動で撮った画面には、見た目の変化がありません。撮っていない画面と、画面の外にはみ出した部分は分かりません。"
+    [ "$conclusion" != success ] || node "$ci/scope.mjs" skip screen < files.txt || echo "自動で撮った画面には、見た目の変化がありません。撮っていない画面と、画面の外にはみ出した部分は分かりません。"
   else
     echo "| 画面 | 変更前 | 変更後 |"
     echo "|---|---|---|"
@@ -72,7 +72,7 @@ gh api "repos/$repo/pulls/$target/files" --paginate --jq '.[] | .filename, (.pre
       echo "| $name | $before | <img src=\"$base/$name.after.png\" width=\"300\"> |"
     done
   fi
-  if ! node "$ci/docs-only.mjs" < files.txt; then
+  if ! node "$ci/scope.mjs" skip screen < files.txt; then
     echo
     echo "動きと押しやすさは、画像では分かりません。Vercel のコメントにあるプレビューを開き、触って確かめてください。"
   fi

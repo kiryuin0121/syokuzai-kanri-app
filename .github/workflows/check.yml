@@ -25,7 +25,7 @@ env:
   BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
 
 jobs:
-  # 文書だけの変更なら、下の重い検査を省く。
+  # 変えた場所に関係のある検査だけを動かす（scripts/ci/scope.mjs）。毎日の検査では、全部を動かす。
   # main では、「検査」に合格した直近の版と比べる。落ちた版が、次の変更と一緒に公開されるのを防ぐ
   scope:
     name: 変更の範囲
@@ -36,7 +36,9 @@ jobs:
       checks: read
     outputs:
       base: ${{ steps.scope.outputs.base }}
-      docs_only: ${{ steps.scope.outputs.docs_only }}
+      code: ${{ steps.scope.outputs.code }}
+      database: ${{ steps.scope.outputs.database }}
+      screen: ${{ steps.scope.outputs.screen }}
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,10 +49,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          docs_only=false
-          if base=$(bash scripts/ci/base.sh "$GITHUB_EVENT_NAME" "$BASE") && [ "$GITHUB_EVENT_NAME" != schedule ] &&
-            git diff --no-renames --name-only "$(git merge-base "$base" HEAD)" HEAD | node scripts/ci/docs-only.mjs; then docs_only=true; fi
-          printf 'base=%s\ndocs_only=%s\n' "$base" "$docs_only" | tee -a "$GITHUB_OUTPUT"
+          files=
+          if base=$(bash scripts/ci/base.sh "$GITHUB_EVENT_NAME" "$BASE") && [ "$GITHUB_EVENT_NAME" != schedule ]; then
+            files=$(git diff --no-renames --name-only "$(git merge-base "$base" HEAD)" HEAD)
+          fi
+          echo "base=$base" | tee -a "$GITHUB_OUTPUT"
+          # 名前が空なら、全部を動かす
+          node scripts/ci/scope.mjs <<< "$files" | tee -a "$GITHUB_OUTPUT"
       - name: 検査を弱めていないか
         run: node scripts/ci/check-pr.mjs "$FROM"
         env:
@@ -59,7 +64,7 @@ jobs:
   code:
     name: コード
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
+    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -76,7 +81,7 @@ jobs:
   database:
     name: DB の変更
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
+    if: ${{ !cancelled() && needs.scope.outputs.database != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services: &postgres
@@ -102,7 +107,7 @@ jobs:
   screen:
     name: 画面のテスト (${{ matrix.project }})
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
+    if: ${{ !cancelled() && needs.scope.outputs.screen != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -161,12 +166,21 @@ jobs:
     steps:
       - name: すべて合格したか
         env:
-          DOCS_ONLY: ${{ needs.scope.outputs.docs_only }}
           SCOPE: ${{ needs.scope.result }}
-          OTHERS: ${{ needs.code.result }} ${{ needs.database.result }} ${{ needs.screen.result }}
+          # 要るか、の後に、結果を並べる
+          JOBS: |
+            コード ${{ needs.scope.outputs.code }} ${{ needs.code.result }}
+            DB ${{ needs.scope.outputs.database }} ${{ needs.database.result }}
+            画面 ${{ needs.scope.outputs.screen }} ${{ needs.screen.result }}
         run: |
-          echo "変更の範囲: $SCOPE、ほか: $OTHERS、文書だけ: $DOCS_ONLY"
+          echo "変更の範囲: $SCOPE"
+          echo "$JOBS"
           test "$SCOPE" = success
-          # 省いてよいのは、文書だけの時だけ
-          if [ "$DOCS_ONLY" = true ]; then want="skipped skipped skipped"; else want="success success success"; fi
-          test "$OTHERS" = "$want"
+          # 省いてよいのは、要らないと決めた物だけ
+          while read -r name needed result; do
+            [ -n "$name" ] || continue
+            case "$needed $result" in
+              "true success" | "false skipped") ;;
+              *) echo "不合格: $name"; exit 1 ;;
+            esac
+          done <<< "$JOBS"
