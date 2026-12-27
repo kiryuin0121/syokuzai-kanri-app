@@ -115,13 +115,14 @@ const steady = (page: Page) =>
 export async function shot(page: Page, name: string) {
   if (!process.env.SHOTS) return;
   await steady(page);
-  // 動きが終わり、続けて撮った2枚が同じになるまで待つ
+  // 動きが終わり、続けて撮った4枚が同じになるまで待つ
   let last = await page.screenshot();
+  let still = 0;
   await expect(async () => {
     const next = await page.screenshot();
-    const same = next.equals(last);
+    still = next.equals(last) ? still + 1 : 0;
     last = next;
-    expect(same).toBe(true);
+    expect(still).toBeGreaterThanOrEqual(3);
   }).toPass({ intervals: [200] });
   await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
 }
