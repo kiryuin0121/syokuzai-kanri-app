@@ -16,6 +16,11 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          // どのコミットが公開されているかを、外から確かめる（.github/workflows/watch.yml）
+          {
+            key: "X-Version",
+            value: process.env.VERCEL_GIT_COMMIT_SHA ?? "local",
+          },
         ],
       },
       {

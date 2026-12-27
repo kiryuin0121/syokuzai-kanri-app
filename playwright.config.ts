@@ -20,6 +20,8 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
+    // 画面を開かず、API だけを確かめる
+    { name: "api", testMatch: /isolation\.spec\.ts/ },
     {
       name: "sp",
       testMatch: /(sp|auth|error)\.spec\.ts/,

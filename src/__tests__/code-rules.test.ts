@@ -3,7 +3,8 @@ import { describe, expect, test } from "vitest";
 
 /**
  * 書き方の基準（.agents/skills/write-code/SKILL.md）のうち、Biome で調べられないものを調べる。
- * 外れる理由がある時は、その行か、すぐ上の2行までに「基準の例外 5-1: 理由」と書く
+ * 外れる理由がある時は、その行か、すぐ上の2行までに「基準の例外 5-1: 理由」と、10文字以上で書く。
+ * 例外を増やす PR は、.github/exceptions.json にも理由を書き、kiryuin0121 の承認を得る
  */
 type Rule = {
   /** 基準の番号 */
@@ -27,6 +28,48 @@ const TEST = /^(src|e2e)\/.*\.(test|spec)\.ts$/;
 const matches = (pattern: RegExp) => (text: string) =>
   [...text.matchAll(pattern)].map((m) => m[0]);
 
+/** 公開している関数を、1つずつの本文に分ける */
+const exportsOf = (text: string) =>
+  text
+    .split(/^(?=export |\/\*\*|const |function |async function )/m)
+    .filter((part) => /^export (?:async )?(?:const|function)/.test(part));
+
+/** 開いたかっこに対応する所までの中身 */
+function inParens(text: string, from: number) {
+  let depth = 0;
+  for (let at = from; at < text.length; at++) {
+    if ("({[".includes(text[at])) depth++;
+    if (")}]".includes(text[at]) && --depth === 0) return text.slice(from, at);
+  }
+  return text.slice(from);
+}
+
+/** DB の読み書きのうち、userId で絞っていない物 */
+function unscopedQueries(text: string) {
+  const calls = text.matchAll(/^.*\b(?:tx|prisma)\.\w+\.\w+(\().*/gm);
+  return [...calls].flatMap((m) => {
+    const open = m.index + m[0].indexOf("(", m[0].search(/\b(?:tx|prisma)\./));
+    const args = inParens(text, open);
+    // const where = { userId, ... } を渡す書き方は、すぐ上の定義も見る
+    const where = /\bwhere\b(?!:)/.test(args)
+      ? (text
+          .slice(0, open)
+          .match(/const where = \{.*/g)
+          ?.at(-1) ?? "")
+      : "";
+    return /\buserId\b/.test(args + where) ? [] : [m[0]];
+  });
+}
+
+/** 期待する値を1つも確かめていないテスト */
+const emptyTests = (text: string) =>
+  text
+    .split(/^(?=\s*(?:test|it)(?:\.each\(.*?\))?\()/m)
+    .filter(
+      (part) => /^\s*(?:test|it)[.(]/.test(part) && !/\bexpect\b/.test(part),
+    )
+    .map((part) => part.trimStart().split("\n")[0]);
+
 const rules: Rule[] = [
   {
     id: "1-1",
@@ -46,6 +89,25 @@ const rules: Rule[] = [
     ),
     bad: "export const getItem = (id: string) => read(id);",
     good: "export const getItem = (userId: string, id: string) => read(userId, id);",
+  },
+  {
+    id: "1-2",
+    message: "受け取った userId を、本文で必ず使う",
+    files: SERVER,
+    find: (text) =>
+      exportsOf(text)
+        .filter((part) => (part.match(/\buserId\b/g) ?? []).length < 2)
+        .map((part) => part.split("\n")[0]),
+    bad: "export const getAll = (userId: string) => read();",
+    good: "export const getAll = (userId: string) => read(userId);",
+  },
+  {
+    id: "1-2",
+    message: "DB の読み書きは、1つずつ userId で絞る",
+    files: SERVER,
+    find: unscopedQueries,
+    bad: "  const items = await tx.item.findMany();",
+    good: "  const items = await tx.item.findMany({ where: { userId } });",
   },
   {
     id: "1-3",
@@ -121,6 +183,14 @@ const rules: Rule[] = [
     good: 'expect(item.name).toBe("豆腐");',
   },
   {
+    id: "6-3",
+    message: "どのテストも、期待する値を1つ以上確かめる",
+    files: TEST,
+    find: emptyTests,
+    bad: 'test("開く", async ({ page }) => {\n  await page.goto("/");\n});',
+    good: 'test("足す", () => {\n  expect(add(1, 2)).toBe(3);\n});',
+  },
+  {
     id: "6-5",
     message: "getByRole や getByLabel など、利用者に見えるもので探す",
     files: E2E,
@@ -133,10 +203,10 @@ const rules: Rule[] = [
 /** 理由を書いて外れている行か */
 function isExcused(text: string, found: string, id: string) {
   const lines = text.split("\n");
-  const at = lines.indexOf(found.split("\n")[0]);
+  const at = lines.findIndex((l) => l.includes(found.split("\n")[0]));
   return lines
     .slice(Math.max(0, at - 2), at + 1)
-    .some((line) => new RegExp(`基準の例外 ${id}: \\S`).test(line));
+    .some((line) => new RegExp(`基準の例外 ${id}: .{10}`).test(line));
 }
 
 const violations = (rule: Rule, text: string) =>
@@ -155,6 +225,18 @@ const files = ["src", "e2e"]
     path,
     text: readFileSync(path, "utf8").replaceAll("\r\n", "\n"),
   }));
+
+test("どの API も、ほかの人のデータに触れないことを確かめている", () => {
+  const spec = readFileSync("e2e/isolation.spec.ts", "utf8");
+  const missing = files.flatMap(({ path, text }) => {
+    const api = path.match(/^src\/app(\/api\/(?!auth\/).*)\/route\.ts$/)?.[1];
+    if (!api) return [];
+    return [...text.matchAll(/^export const ([A-Z]+)/gm)]
+      .map((m) => `["${m[1]}", "${api}"]`)
+      .filter((endpoint) => !spec.includes(endpoint));
+  });
+  expect(missing).toEqual([]);
+});
 
 describe.each(rules)("基準 $id: $message", (rule) => {
   test("今のコードに、違反がない", () => {
@@ -175,7 +257,12 @@ describe.each(rules)("基準 $id: $message", (rule) => {
   test("理由を書いた例外だけを通す", () => {
     const comment = `// 基準の例外 ${rule.id}:`;
     if (rule.id === "1-1") return;
-    expect(violations(rule, `${comment} 理由\n${rule.bad}`)).toEqual([]);
-    expect(violations(rule, `${comment}\n${rule.bad}`)).toHaveLength(1);
+    expect(
+      violations(
+        rule,
+        `${comment} 端末に渡す値で、ほかの書き方ができない\n${rule.bad}`,
+      ),
+    ).toEqual([]);
+    expect(violations(rule, `${comment} あ\n${rule.bad}`)).toHaveLength(1);
   });
 });

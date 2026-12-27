@@ -93,7 +93,8 @@
     },
     {
       "includes": [
-        "src/lib/**",
+        "src/lib/prisma.ts",
+        "src/lib/auth.ts",
         "src/features/*/server.ts",
         "prisma/**",
         "scripts/**"
@@ -134,6 +135,16 @@
             "noPlaywrightMissingAwait": "error",
             "noPlaywrightElementHandle": "error",
             "noPlaywrightUselessAwait": "error"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["scripts/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
           }
         }
       }
