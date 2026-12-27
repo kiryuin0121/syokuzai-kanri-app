@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 /**
  * 書き方の基準（.agents/skills/write-code/SKILL.md）のうち、Biome で調べられないものを調べる。
  * 外れる理由がある時は、その行か、すぐ上の2行までに「基準の例外 5-1: 理由」と、10文字以上で書く。
- * 例外を増やす PR は、.github/exceptions.json にも理由を書き、kiryuin0121 の承認を得る
+ * 例外を増やす PR は、.github/exceptions/ にも理由を書き、kiryuin0121 の承認を得る
  */
 type Rule = {
   /** 基準の番号 */

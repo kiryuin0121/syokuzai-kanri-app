@@ -1,0 +1,4 @@
+{
+  "file": "src/app/manifest.ts",
+  "reason": "端末に渡す色なので、globals.css の変数を使えない"
+}

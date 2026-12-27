@@ -7,10 +7,13 @@
 # 持ち主を書かない行は、kiryuin0121 でなくても、出した本人以外のメンバー1人の承認で取り込める。
 # 画面に出る絵、実行されるコード、検査の規則は、ここに加えない。
 /docs/
+/docs/codex-*                            @kiryuin0121
+/docs/**/AGENTS*                         @kiryuin0121
+/docs/**/CLAUDE*                         @kiryuin0121
 /src/features/pantry/catalog-data.json
 
 # テストは、足すだけならメンバーどうしの承認でよい。今あるテストを消すか書き換えると、
-# 検査（scripts/ci/check-pr.mjs）が .github/exceptions.json への記入を求め、そこで kiryuin0121 の承認が必要になる。
+# 検査（scripts/ci/check-pr.mjs）が .github/exceptions/ への記入を求め、そこで kiryuin0121 の承認が必要になる。
 /e2e/*.spec.ts
 /src/features/**/__tests__/
 /src/lib/__tests__/

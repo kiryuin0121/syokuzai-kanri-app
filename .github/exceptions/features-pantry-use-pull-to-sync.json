@@ -1,0 +1,4 @@
+{
+  "file": "src/features/pantry/use-pull-to-sync.ts",
+  "reason": "指の1つの動きの判定なので、分けずに続けて読めるようにする"
+}

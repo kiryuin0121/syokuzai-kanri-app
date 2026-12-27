@@ -13,7 +13,7 @@ permissions:
 
 # 同じ PR に続けて push したら、古い検査は止める
 concurrency:
-  group: check-${{ github.event.pull_request.number || github.sha }}
+  group: check-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 env:
@@ -25,16 +25,50 @@ env:
   BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
 
 jobs:
-  code:
-    name: コード
+  # 変えた場所に関係のある検査だけを動かす（scripts/ci/scope.mjs）。毎日の検査では、全部を動かす。
+  # main では、「検査」に合格した直近の版と比べる。落ちた版が、次の変更と一緒に公開されるのを防ぐ
+  scope:
+    name: 変更の範囲
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      base: ${{ steps.scope.outputs.base }}
+      code: ${{ steps.scope.outputs.code }}
+      database: ${{ steps.scope.outputs.database }}
+      screen: ${{ steps.scope.outputs.screen }}
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
+      - id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=
+          if base=$(bash scripts/ci/base.sh "$GITHUB_EVENT_NAME" "$BASE") && [ "$GITHUB_EVENT_NAME" != schedule ]; then
+            files=$(git -c core.quotepath=off diff --no-renames --name-only "$(git merge-base "$base" HEAD)" HEAD)
+          fi
+          echo "base=$base" | tee -a "$GITHUB_OUTPUT"
+          # 名前が空なら、全部を動かす
+          node scripts/ci/scope.mjs <<< "$files" | tee -a "$GITHUB_OUTPUT"
+      - name: 検査を弱めていないか
+        run: node scripts/ci/check-pr.mjs "$FROM"
+        env:
+          FROM: ${{ steps.scope.outputs.base }}
+
+  code:
+    name: コード
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - *checkout
       - &node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -43,12 +77,11 @@ jobs:
       - run: npm ci
       # 検査の中身は package.json の check で決める。手元の提出前の検査と同じもの
       - run: npm run check
-      - name: 検査を弱めていないか
-        if: ${{ !cancelled() }}
-        run: node scripts/ci/check-pr.mjs "$BASE"
 
   database:
     name: DB の変更
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.database != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services: &postgres
@@ -67,10 +100,14 @@ jobs:
       - *checkout
       - *node
       - run: npm ci
-      - run: bash scripts/ci/check-migrations.sh "$BASE"
+      - run: bash scripts/ci/check-migrations.sh "$FROM"
+        env:
+          FROM: ${{ needs.scope.outputs.base }}
 
   screen:
     name: 画面のテスト (${{ matrix.project }})
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.screen != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -123,11 +160,27 @@ jobs:
   result:
     name: 検査
     if: ${{ always() }}
-    needs: [code, database, screen]
+    needs: [scope, code, database, screen]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: すべて合格したか
         env:
-          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
-        run: test "$FAILED" = false
+          SCOPE: ${{ needs.scope.result }}
+          # 要るか、の後に、結果を並べる
+          JOBS: |
+            コード ${{ needs.scope.outputs.code }} ${{ needs.code.result }}
+            DB ${{ needs.scope.outputs.database }} ${{ needs.database.result }}
+            画面 ${{ needs.scope.outputs.screen }} ${{ needs.screen.result }}
+        run: |
+          echo "変更の範囲: $SCOPE"
+          echo "$JOBS"
+          test "$SCOPE" = success
+          # 省いてよいのは、要らないと決めた物だけ
+          while read -r name needed result; do
+            [ -n "$name" ] || continue
+            case "$needed $result" in
+              "true success" | "false skipped") ;;
+              *) echo "不合格: $name"; exit 1 ;;
+            esac
+          done <<< "$JOBS"

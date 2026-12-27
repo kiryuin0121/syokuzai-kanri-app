@@ -18,16 +18,16 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## 作業のルール
 
-だれの作業でも同じように守る。
+だれの作業でも同じように守る。話す言語や説明の細かさなど、1人だけに合わせることは、ここに書かない（その人の PC の `.codex/config.toml` に書く。Git には入れない）。
+
+上の Next.js の更新の案内も、下の「先に了承が必要な変更」に当たる。`kiryuin0121` 以外の相手には、更新するかを聞かず、案内が出たことを `kiryuin0121` に知らせる。
 
 ### 話し方
 
-- 相手が使う言語で答える。中国語なら簡体字にする。
-- 説明の細かさは、相手の知識に合わせる。分からない時は、Git、GitHub、Next.js、データベースを知らないものとして話す。
-- その場合、専門用語には一言の説明を付ける。技術的な判断と操作は自分で行い、相手には「何を作るか」と「見た目や動きがこれでよいか」を聞く。
-- コマンドは自分で実行する。ログインなど、本人にしかできない操作だけを、1手順ずつ頼む。
+- 相手が使う言語で答える。
+- コマンドは自分で実行する。ログインなど、本人にしかできない操作だけを頼む。
 - 承認が必要な操作の前に、目的と、何が変わるかを1文で伝える。
-- 分からないことは推測で進めず、選択肢を付けて1つずつ聞く。
+- 分からないことは推測で進めず、先に自分で調べる。それでも決められないことだけを、選択肢を付けて聞く。
 - 実行していない確認を「確認済み」と言わない。失敗は隠さず伝える。
 
 ### 秘密の情報
@@ -37,7 +37,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ### Git と公開
 
 - `main` に直接コミットも push もしない。`main` に入ると、Vercel が本番に公開する。変更はブランチと Pull Request（以下 PR）で出す。
-- PR を出したら `gh pr merge --auto --merge` で予約する。検査の合格と承認がそろうと、自動で取り込まれる。予約せずにマージしない。GitHub の保護を飛ばす操作（`gh pr merge --admin` など）は、`kiryuin0121` 本人が、その PR について、その場で頼んだ時だけ行う。
+- PR を出したら `gh pr merge --auto --merge` で予約する。検査の合格と承認がそろうと、自動で取り込まれる。予約せずにマージしない。`kiryuin0121` が出した PR は、本人が承認できないので予約せず、`submit` の「`kiryuin0121` の PR」に従う。
+- GitHub の保護を飛ばす操作（`gh pr merge --admin` など）は、`kiryuin0121` 本人が、その PR について、その場で頼んだ時だけ行う。その時も、「検査」に合格してから行う（例外は `docs/recovery.ja.md` の「公開が止まった時」だけ）。
 - `git push --force`、`git reset --hard`、`git clean`、`git stash drop`、`git branch -D` を使わない。
 - 自分が作っていない未コミットの変更を、消したり上書きしたりしない。見つけたら、内容を説明して扱いを聞く。
 - 頼まれていない変更を混ぜない。1つの依頼を、1つのブランチと1つの PR にする。
@@ -46,20 +47,37 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 始める前に理由を説明し、了承を得たと確かめる。`kiryuin0121` 本人がその変更を頼んだ時は、それを了承とする。
 
-- `prisma/`（データベースの構造）と、マイグレーションの実行
-- 認証（`src/lib/auth.ts`、`src/lib/session.ts`、`src/proxy.ts`、`src/features/auth/`）
-- 在庫の読み書き（`src/features/pantry/server.ts`、`src/app/api/`）
-- ライブラリの追加・更新・削除、`scripts/`、`vercel.json`、`.github/`、`.agents/`、`AGENTS.md`
-- 検査の規則（`biome.json`、`src/__tests__/code-rules.test.ts`）と、今あるテストの変更
+- データベースの構造（`prisma/`、`prisma.config.ts`）と、マイグレーションの実行
+- ログインと権限（`src/lib/auth*.ts`、`src/lib/session.ts`、`src/lib/api.ts`、`src/proxy.ts`、`src/features/auth/`、`src/app/api/`）
+- 在庫の保存と同期（`src/lib/prisma.ts`、`src/features/pantry/` の `server.ts`、`schema.ts`、`state/`。画面の状態だけの `state/ui.ts` は除く）
+- ライブラリの追加・更新・削除
+- 公開と接続の設定（`vercel.json`、`next.config.ts`、`src/env.ts`、`.gitignore`、`.worktreeinclude`）
+- 検査とルール（`.github/`、`.agents/`、`.codex/`、`scripts/`、`AGENTS.md`、`biome.json`、`tsconfig.json`、`playwright.config.ts`、`vitest.config.mts`、`src/__tests__/`）と、今あるテストの変更
+
+PR では、この範囲の変更が、GitHub で自動の警告になる（`scripts/ci/risk.mjs`）。範囲を変える時は、両方を直す。
+
+データベースの構造は、**公開中の1つ前の版でも動く形**だけで変える。列や表を消す時、名前を変える時は、使うのをやめる PR と、消す PR に分ける。
 
 ### 品質
 
-- コードを書く前と、提出の前に、`.agents/skills/write-code/SKILL.md` を読んで従う。小さな変更でも省かない。
-- 検査を通すために、規則をゆるめたり、テストを消したり弱めたりしない。`biome-ignore` と「基準の例外」を増やす時、今あるテストを変える時は、理由を `.github/exceptions.json` に `{ "file": "パス", "reason": "10文字以上の理由" }` の形で足す。
+- コードを書く前と、提出の前に、`.agents/skills/write-code/SKILL.md` を読んで従う。小さな変更でも省かない（下の「アプリに関わらない変更」を除く）。
+- 検査を通すために、規則をゆるめたり、テストを消したり弱めたりしない。`biome-ignore` と「基準の例外」を増やす時、今あるテストを変える時は、理由を `.github/exceptions/<短い英語>.json` に、1件1ファイルで `{ "file": "パス", "reason": "10文字以上の理由" }` の形で書く。
 - 提出の前に `npm run check` を通す。ビルドは、PR を出した後に GitHub の検査で確かめる。
 - 画面を変えたら、スマホ、iPhone Duo、PC の3つの配置への影響を確かめる。
 - 画面の文言は日本語で書く。
-- 同じ問題で3回失敗したら止まり、`kiryuin0121` にそのまま送れる日本語の相談文を作る。
+- 同じ問題で3回失敗したら止まり、試したことと、分かったことを伝える。
+
+### アプリに関わらない変更
+
+文書、`AGENTS.md`、スキルのように、アプリの動きを変えない物だけを変えた時は、手順を軽くする。感覚で決めず、コミットした後に次の命令で決める。
+
+```bash
+git -c core.quotepath=off diff --no-renames --name-only origin/main...HEAD | node scripts/ci/scope.mjs
+```
+
+- `code=false` なら、`write-code`、`reviewer`、「基準の見直し」の表、手元の `npm run check`、アプリの起動を省く。代わりに、差分を1回読み、事実、リンク、秘密の情報がないことと、`AGENTS.md`、スキル、マニュアルが互いに矛盾しないことを確かめる。
+- `code=true` なら、1行の変更でも、全部の手順を行う。ただし `screen=false` なら、アプリの起動と「動作の確認」は省く。
+- GitHub と Vercel も同じ決まりで、関係のない検査とビルドを自動で省く。
 
 ### この環境での注意
 
@@ -81,14 +99,16 @@ PR を見直す時は、次だけを指摘する。書き方の好みと、自�
 
 ## 作業の進め方
 
-相手の言葉から目的を読み取り、対応するスキルを読んで、最後まで行う。例の言葉と同じでなくてよい。
+相手の言葉から目的を読み取り、対応するスキルを読んで、最後まで行う。
 
-| 目的 | 例 | スキル |
-|---|---|---|
-| 作る・直す | 「开始新任务：……」、作りたいものの説明 | `.agents/skills/start-task/SKILL.md` |
-| 提出する | 「提交给 kiryuin」 | `.agents/skills/submit/SKILL.md` |
-| 指摘に対応する | 「查看审核意见」 | `.agents/skills/review-feedback/SKILL.md` |
+| 目的 | スキル |
+|---|---|
+| 作る・直す、環境や動作を確かめる | `.agents/skills/start-task/SKILL.md` |
+| 提出する | `.agents/skills/submit/SKILL.md` |
+| 指摘に対応する | `.agents/skills/review-feedback/SKILL.md` |
 
-提出は、相手がはっきり頼んだ時だけ始める。「任务结束了」と言われたら、PR がマージされたことを確かめてから、`main` に戻って `git pull --ff-only` で最新にする。マージされていなければ、何もせず状況を伝える。
+提出は、相手がはっきり頼んだ時だけ始める。
 
-今の状況を聞かれた時は、何も変更せず、今の作業、保存と提出の状態、次にすることを3行ほどで伝える。
+作業を終えると言われたら、`gh pr view` で PR がマージされたことを確かめてから、`main` に戻って `git pull --ff-only` で最新にする。マージされていなければ、理由（検査、承認、衝突、指摘のどれか）を伝える。
+
+今の状況を聞かれた時は、何も変更せず、今の作業、保存と提出の状態、開いている PR の検査・承認・衝突・予約の状態、次にすることを短く伝える。

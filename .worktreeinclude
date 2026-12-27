@@ -1,0 +1,3 @@
+# Codex が別の作業場所を作る時に、Git に入れないこのファイルも写す
+.env.development.local
+.codex/config.toml

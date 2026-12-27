@@ -1,0 +1,4 @@
+{
+  "file": "src/components/ui/error-screen.tsx",
+  "reason": "想定外の失敗を調べる手がかりを残すため、console を使う"
+}
