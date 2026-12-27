@@ -59,18 +59,9 @@ gh api "repos/$repo/pulls/$target/files" --paginate --jq '.[] | .filename, (.pre
     echo "**検査に合格していないので、足りない画像があるかもしれません。まだ承認しないでください。**"
     echo
   fi
-  shopt -s nullglob
-  files=("$dir"/*.after.png)
-  if [ ${#files[@]} -eq 0 ]; then
+  list=$(node "$ci/image-list.mjs" "$dir" "$base")
+  if [ -n "$list" ]; then echo "$list"; else
     [ "$conclusion" != success ] || node "$ci/scope.mjs" skip screen < files.txt || echo "自動で撮った画面には、見た目の変化がありません。撮っていない画面と、画面の外にはみ出した部分は分かりません。"
-  else
-    echo "| 画面 | 変更前 | 変更後 |"
-    echo "|---|---|---|"
-    for file in "${files[@]}"; do
-      name=$(basename "$file" .after.png)
-      before=$([ -f "$dir/$name.before.png" ] && echo "<img src=\"$base/$name.before.png\" width=\"300\">" || echo "（新しい画面）")
-      echo "| $name | $before | <img src=\"$base/$name.after.png\" width=\"300\"> |"
-    done
   fi
   if ! node "$ci/scope.mjs" skip screen < files.txt; then
     echo

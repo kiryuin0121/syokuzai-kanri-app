@@ -31,7 +31,7 @@ const RULES = [
   ],
   [/^scripts\/ci\/(?:neon-proxy\.mjs|compare-shots\.sh)$/, ["code", "screen"]],
   [/^scripts\/ci\/(?:base|post-images|smoke|watch)\.sh$/, []],
-  [/^scripts\/ci\/(?:risk|scope)\.mjs$/, ["code"]],
+  [/^scripts\/ci\/(?:image-list|risk|scope)\.mjs$/, ["code"]],
   [/^scripts\/db-copy\.mjs$/, ["code"]],
   [/^\.git(?:ignore|attributes)$/, ["code"]],
   // 公開の設定。画面のテストは、これを通さずにビルドする
