@@ -5,8 +5,8 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-/** アプリの動きにも、AI の指示にも関わらない物だけ。AGENTS.md と .agents/ は含めない */
-const DOCS = /^(?:README\.md$|docs\/)/;
+/** 人が読む文書と画像だけ。AGENTS.md、.agents/、docs/ の .toml は、AI の動きを変えるので含めない */
+const DOCS = /^(?:README\.md|docs\/.+\.(?:md|svg|png|jpe?g|gif|webp))$/;
 
 /** @param {string[]} files */
 export const isDocsOnly = (files) =>

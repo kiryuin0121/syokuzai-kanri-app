@@ -65,6 +65,7 @@ test("検査を省くのは、文書だけの時に限る", () => {
   expect(isDocsOnly(["README.md", "docs/icons/a.svg"])).toBe(true);
   expect(isDocsOnly(["README.md", "src/a.ts"])).toBe(false);
   expect(isDocsOnly(["AGENTS.md"])).toBe(false);
+  expect(isDocsOnly(["docs/codex-personal.zh.toml"])).toBe(false);
   expect(isDocsOnly([])).toBe(false);
 });
 

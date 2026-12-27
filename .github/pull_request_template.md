@@ -21,6 +21,7 @@
 - 別のエージェント（reviewer）の見直し：
 - 画面を開いて見たこと：
 
+<!-- 文書だけの変更では、ここから下を消す -->
 <details><summary>基準の見直し（AI 向け）</summary>
 
 <!-- .agents/skills/write-code/SKILL.md の〔確認〕の項目。関係する番号だけ書く。
