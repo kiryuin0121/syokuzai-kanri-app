@@ -86,3 +86,4 @@ node scripts/db-copy.mjs load <控えのファイル> <戻す先の環境変数�
 
 変える前の設定の控えは、`kiryuin0121` の PC の Claude の記憶フォルダにあります（`ruleset-main-*.json`、`vercel-env-*.json`）。
  
+ 
