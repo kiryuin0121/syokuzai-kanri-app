@@ -17,9 +17,14 @@ const RISKS = [
     look: "ほかの人のデータが見えたり、ログインできなくなったりするおそれがあります。頼んだ覚えのない変更なら、承認しないでください",
   },
   {
+    name: "ページと URL",
+    files: /^src\/app\/(?!api\/).+\.tsx?$/,
+    look: "ログインしていない人に中身が見えたり、外部のサービスに情報が送られたりするおそれがあります。プレビューを、ログアウトした状態でも開いて確かめてください",
+  },
+  {
     name: "在庫の保存と同期",
     files:
-      /^src\/(?:lib\/prisma[^/]*|features\/pantry\/(?:server\.ts|schema\.ts|state\/(?!ui\.ts$|__tests__\/)))/,
+      /^src\/(?:lib\/prisma[^/]*|features\/pantry\/(?:(?:server|schema|model)\.ts|state\/(?!ui\.ts$|__tests__\/)))/,
     look: "在庫が消えたり、二重になったりするおそれがあります。プレビューで、足す、変える、消す、元に戻す、を試してください",
   },
   {

@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { findLostData } from "../../scripts/ci/check-data.mjs";
 import { isRiskySql } from "../../scripts/ci/check-pr.mjs";
+import { listImages } from "../../scripts/ci/image-list.mjs";
 import { describeRisks, findRisks } from "../../scripts/ci/risk.mjs";
 import { findNeeds } from "../../scripts/ci/scope.mjs";
 
@@ -98,7 +99,10 @@ describe("承認する人への警告", () => {
     ["src/lib/auth.ts", "ログインと権限"],
     ["src/lib/api.ts", "ログインと権限"],
     ["src/app/api/items/route.ts", "ログインと権限"],
+    ["src/app/share/[id]/page.tsx", "ページと URL"],
+    ["src/app/export/route.ts", "ページと URL"],
     ["src/features/pantry/server.ts", "在庫の保存と同期"],
+    ["src/features/pantry/model.ts", "在庫の保存と同期"],
     ["src/features/pantry/state/outbox.ts", "在庫の保存と同期"],
     ["package-lock.json", "使う部品（ライブラリ）"],
     [".github/CODEOWNERS", "検査とルール"],
@@ -191,6 +195,24 @@ describe("前の変更の取り消し", () => {
     expect(check(base)).toBe("不合格");
   }, 30_000);
 
+  // この検査に当たらないよう、つなげて作る
+  const KEY = ["postgresql://user:", "pass", "@db.example.com/x"].join("");
+  test("鍵は、後のコミットで消しても止める", () => {
+    const base = git("rev-parse", "HEAD");
+    commit({ "docs/a.md": `${KEY}\n` });
+    expect(check(base)).toBe("不合格");
+    commit({ "docs/a.md": "消した\n" });
+    expect(check(base)).toBe("不合格");
+  }, 30_000);
+
+  test("手元の接続先と、書き方の見本は、鍵にしない", () => {
+    const base = git("rev-parse", "HEAD");
+    const local = KEY.replace("db.example.com", "localhost:5432");
+    const sample = KEY.replace("pass", "<パスワード>");
+    commit({ "docs/a.md": `${local}\n${sample}\n` });
+    expect(check(base)).toBe("合格");
+  }, 30_000);
+
   test("理由は、1件1ファイルで書く", () => {
     const base = git("rev-parse", "HEAD");
     commit({ [TEST]: "changed\n" });
@@ -203,4 +225,25 @@ describe("前の変更の取り消し", () => {
     });
     expect(check(base)).toBe("合格");
   }, 30_000);
+});
+
+test("PR の画像は、横長の画面だけ大きく載せる", () => {
+  const dir = mkdtempSync(join(tmpdir(), "image-"));
+  const png = (width: number, height: number) => {
+    const head = Buffer.alloc(24);
+    head.writeUInt32BE(width, 16);
+    head.writeUInt32BE(height, 20);
+    return head;
+  };
+  expect(listImages(dir, "u")).toBe("");
+  writeFileSync(join(dir, "sp-a.after.png"), png(375, 812));
+  writeFileSync(join(dir, "pc-a.before.png"), png(1440, 900));
+  writeFileSync(join(dir, "pc-a.after.png"), png(1440, 900));
+  const text = listImages(dir, "u");
+  rmSync(dir, { recursive: true });
+  expect(text).toContain(
+    '| スマホ sp-a | （新しい画面） | <img src="u/sp-a.after.png" width="300"> |',
+  );
+  expect(text).toContain("### PC pc-a");
+  expect(text).toContain('<img src="u/pc-a.before.png" width="800">');
 });

@@ -49,7 +49,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 - データベースの構造（`prisma/`、`prisma.config.ts`）と、マイグレーションの実行
 - ログインと権限（`src/lib/auth*.ts`、`src/lib/session.ts`、`src/lib/api.ts`、`src/proxy.ts`、`src/features/auth/`、`src/app/api/`）
-- 在庫の保存と同期（`src/lib/prisma.ts`、`src/features/pantry/` の `server.ts`、`schema.ts`、`state/`。画面の状態だけの `state/ui.ts` は除く）
+- 新しいページと URL（`src/app/`）と、外部のサービスに情報を送る物（アクセス解析など）
+- 在庫の保存と同期（`src/lib/prisma.ts`、`src/features/pantry/` の `server.ts`、`schema.ts`、`model.ts`、`state/`。画面の状態だけの `state/ui.ts` は除く）
 - ライブラリの追加・更新・削除
 - 公開と接続の設定（`vercel.json`、`next.config.ts`、`src/env.ts`、`.gitignore`、`.worktreeinclude`）
 - 検査とルール（`.github/`、`.agents/`、`.codex/`、`scripts/`、`AGENTS.md`、`biome.json`、`tsconfig.json`、`playwright.config.ts`、`vitest.config.mts`、`src/__tests__/`）と、今あるテストの変更
