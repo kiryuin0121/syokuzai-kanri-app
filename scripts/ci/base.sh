@@ -10,5 +10,6 @@ for sha in $(git rev-list --first-parent -n 30 "$base"); do
     --jq '[.check_runs[] | select(.app.slug == "github-actions")] | length > 0 and all(.conclusion == "success")')
   if [ "$ok" = true ]; then echo "$sha"; exit 0; fi
 done
+echo "::warning::合格した版が見つからないので、1つ前とだけ比べます" >&2
 echo "$base"
 exit 1
