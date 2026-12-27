@@ -37,7 +37,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ### Git と公開
 
 - `main` に直接コミットも push もしない。`main` に入ると、Vercel が本番に公開する。変更はブランチと Pull Request（以下 PR）で出す。
-- PR を出したら `gh pr merge --auto --merge` で予約する。検査と、必要な時の `kiryuin0121` の承認がそろうと、自動で取り込まれる。予約せずにマージしない。GitHub の保護を飛ばす操作（`gh pr merge --admin` など）は、`kiryuin0121` 本人が、その PR について、その場で頼んだ時だけ行う。
+- PR を出したら `gh pr merge --auto --merge` で予約する。検査の合格と承認がそろうと、自動で取り込まれる。予約せずにマージしない。GitHub の保護を飛ばす操作（`gh pr merge --admin` など）は、`kiryuin0121` 本人が、その PR について、その場で頼んだ時だけ行う。
 - `git push --force`、`git reset --hard`、`git clean`、`git stash drop`、`git branch -D` を使わない。
 - 自分が作っていない未コミットの変更を、消したり上書きしたりしない。見つけたら、内容を説明して扱いを聞く。
 - 頼まれていない変更を混ぜない。1つの依頼を、1つのブランチと1つの PR にする。

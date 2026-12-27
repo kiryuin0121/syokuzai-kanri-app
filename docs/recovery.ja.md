@@ -42,7 +42,13 @@ DB の変更（`prisma/migrations/`）を含む PR は、Revert だけでは DB 
 DB の変更を含む PR をマージする前には、手元に控えを取ります。控えには利用者の情報が入るので、**リポジトリの外に置き、GitHub に上げません**。
 
 ```powershell
-node scripts/backup-db.mjs <控えを置くフォルダ>
+node scripts/db-copy.mjs save <控えを置くフォルダ>
+```
+
+6時間を過ぎた時は、この控えから戻します。戻す先は、マイグレーションを当てた空の DB です。今あるデータは上書きしません。
+
+```powershell
+node scripts/db-copy.mjs load <控えのファイル> <戻す先の環境変数のファイル>
 ```
 
 ## 4. 設定を戻す

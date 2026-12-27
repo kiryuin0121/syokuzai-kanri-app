@@ -50,7 +50,8 @@ jobs:
     timeout-minutes: 10
     services: &postgres
       postgres:
-        image: postgres:17
+        # 本番の Neon と同じ版にする
+        image: postgres:18
         env:
           POSTGRES_USER: check
           POSTGRES_PASSWORD: check

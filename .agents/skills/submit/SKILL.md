@@ -13,4 +13,4 @@ description: 変更を検査し、コミットして PR を作る。「提交给
 8. `gh pr merge --auto --merge` で、自動の取り込みを予約する。
 9. `gh pr checks --watch` で GitHub の検査を待つ。失敗したら、`gh run view --log-failed` で原因を調べ、直して同じブランチに push する。検査に通すためだけにテストや規則を弱めない。
 10. PR に付いた Codex の指摘も読み、`review-feedback` の手順で直す。直したら、その会話を解決済みにする。
-11. `gh pr view --json reviewDecision` で、承認が要るかを確かめる。要る時は、PR の URL と、`kiryuin0121` に送る短い日本語の連絡文を渡す。要らない時は、自動で公開されることを伝える。
+11. PR の URL と、承認を頼む短い日本語の連絡文を渡す。頼む相手は `kiryuin0121`。変えたのが `.github/CODEOWNERS` に持ち主のないファイルだけなら、ほかのメンバーでもよい。承認されると、自動で取り込まれて公開されることも伝える。
