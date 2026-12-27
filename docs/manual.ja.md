@@ -2,7 +2,7 @@
 
 やりたいことを中国語で伝えると、Codex がコードを書き、Git を操作し、GitHub に提出します。**Git や Next.js を先に勉強する必要はありません。**
 
-> これは[中国語版](manual.zh.md)の内容を確認するための日本語版です。Codex に送る言葉と、貼り付けるコマンドは、メンバーが実際に使うものと同じにしています。中国語の指示文には、意味を添えています。
+> [中国語版](manual.zh.md)と同じ内容の日本語版です。Codex に送る言葉と、貼り付けるコマンドは、中国語版と同じです。中国語の指示文には、意味を添えています。
 
 ---
 
@@ -16,7 +16,7 @@
 - **見えるはず**:操作のあと、画面に何が出るか。
 - **違った時**:見えたものが違う時の対処。
 
-**いちばん大切なこと:見えたものがマニュアルと違う時は、止まって、スクリーンショットを kiryuin に送ってください。自分で推測して進めないでください。** あなたの失敗ではなく、たいていはマニュアルの説明が足りないだけです。報告は、マニュアルを良くするために役立ちます。
+**いちばん大切なこと:見えたものがマニュアルと違う時は、止まって、スクリーンショットを kiryuin に送ってください。自分で推測して進めないでください。**
 
 ソフトの更新で、ボタンの位置や名前がマニュアルと少し違うことがあります。意味が近いボタンなら、そのまま使って構いません。
 
@@ -105,8 +105,6 @@ PS C:\Users\你的用户名>
 - [ ] **プロジェクトの権限**:kiryuin があなたをプロジェクトのメンバーに追加してある。GitHub から招待メールが届いていたら、承諾します。
 - [ ] **`.env.development.local` というファイル**:kiryuin から受け取ってある。開発用データベースの鍵にあたるので、**人に渡したり、中身をチャットに貼ったりしないでください**。
 
-> OpenAI の対応地域の一覧には日本がありますが、中国本土と香港はありません。これらの地域では、Codex が使えない可能性があります。
-
 ### 1-2. ChatGPT デスクトップ版を入れる
 
 **操作**:
@@ -174,7 +172,7 @@ winget install --id GitHub.cli -e
 winget install --id OpenJS.NodeJS.22 -e
 ```
 
-**`node -v` が `v22` ではない(たとえば `v26`)**:古い版をアンインストールしてから、22 版を入れます。
+**`node -v` が `v22` ではない**:古い版をアンインストールしてから、22 版を入れます。
 
 1. スタートメニューで「インストールされているアプリ」と入力して開きます。
 2. 一覧で `Node.js` を検索し、右の `…` から「アンインストール」を選びます。
@@ -226,12 +224,12 @@ gh auth status
 
 ### 1-5. プロジェクトのフォルダを確認する
 
-プロジェクトのフォルダは、`C:\Users\Alexi\syokuzai-kanri-app` にあるはずです。
+プロジェクトのフォルダは、自分のユーザーフォルダの中に、`syokuzai-kanri-app` という名前であるはずです(完全なパスは `C:\Users\あなたのユーザー名\syokuzai-kanri-app`)。
 
 **操作**:`Win + E` でエクスプローラーを開き、アドレス欄に次のパスを貼り付けて `Enter` を押します。
 
 ```text
-C:\Users\Alexi\syokuzai-kanri-app
+%USERPROFILE%\syokuzai-kanri-app
 ```
 
 **場合A:フォルダが開き、中に `package.json` や `src` などがある。**
@@ -239,7 +237,7 @@ C:\Users\Alexi\syokuzai-kanri-app
 削除も、ダウンロードし直しもしません。PowerShell で次の2つを実行し、正しいプロジェクトにつながっていることを確かめます。
 
 ```powershell
-cd C:\Users\Alexi\syokuzai-kanri-app
+cd $env:USERPROFILE\syokuzai-kanri-app
 ```
 
 ```powershell
@@ -264,8 +262,6 @@ gh repo clone kiryuin0121/syokuzai-kanri-app
 
 **見えるはず**:`Cloning into 'syokuzai-kanri-app'...` と出て、最後に `PS C:\...>` に戻ります。フォルダは `C:\Users\あなたのユーザー名\syokuzai-kanri-app` にできます。
 
-ユーザー名が `Alexi` ではない場合は、以降のパスの `Alexi` を、自分のユーザー名に読み替えてください。
-
 **違った時**:権限がないと出る(403、Permission denied、Repository not found)時は、GitHub の招待をまだ承諾していないか、ログインしたアカウントが違います。メールの招待を確かめ、1-4 をやり直します。
 
 ### 1-6. `.env.development.local` を置く
@@ -285,7 +281,7 @@ gh repo clone kiryuin0121/syokuzai-kanri-app
 そのあと、PowerShell で次を実行します(ファイルがあるかを調べるだけで、中身は表示されません)。
 
 ```powershell
-cd C:\Users\Alexi\syokuzai-kanri-app
+cd $env:USERPROFILE\syokuzai-kanri-app
 ```
 
 ```powershell
@@ -302,7 +298,7 @@ Test-Path .env.development.local
 
 1. **ChatGPT** デスクトップ版を開き、**Codex** を選びます(左のサイドバーか、画面上の切り替え部分にあります)。
 2. キーボードの `Ctrl + O` を押します(または「Add new project」のようなボタンを押します)。
-3. 出てきたフォルダ選択の窓で、上のアドレス欄に `C:\Users\Alexi\syokuzai-kanri-app` を貼り付けて `Enter` を押し、「フォルダーの選択」を押します。
+3. 出てきたフォルダ選択の窓で、上のアドレス欄に `%USERPROFILE%\syokuzai-kanri-app` を貼り付けて `Enter` を押し、「フォルダーの選択」を押します。開かない時は、「PC → C ドライブ → ユーザー → 自分のユーザー名 → `syokuzai-kanri-app`」と順に開きます。
 
 **見えるはず**:プロジェクト名 `syokuzai-kanri-app` が、Codex のサイドバーか入力欄の近くに出ます。
 
@@ -601,7 +597,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1
 インストールしたら、**PowerShell を開き直し**、1行ずつ実行します。
 
 ```powershell
-cd C:\Users\Alexi\syokuzai-kanri-app
+cd $env:USERPROFILE\syokuzai-kanri-app
 ```
 
 ```powershell
