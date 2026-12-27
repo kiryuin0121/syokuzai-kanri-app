@@ -7,6 +7,7 @@ import { GearIcon, PlusIcon, SearchIcon } from "@/components/ui/icons";
 import { APP_NAME } from "@/lib/app";
 import { cn } from "@/lib/cn";
 import { EXIT, SPRING, spring } from "@/lib/springs";
+import { EmptyNotice } from "../components/empty-notice";
 import { SyncStatus, useListSync } from "../components/list-sync";
 import { PantryList } from "../components/pantry-list";
 import { SyncAlert } from "../components/sync-alert";
@@ -146,6 +147,7 @@ export function Home({ selected }: { selected?: string }) {
               );
             }}
           </PantryList>
+          <EmptyNotice show={inventory.items.length === 0} view={view} />
         </motion.main>
       </CategoryPager>
 

@@ -19,6 +19,37 @@ const registerScreen = (page: Page) =>
   page.getByRole("dialog", { name: "候補にない食材を登録" });
 const allTiles = (page: Page) => tiles(page);
 
+test.describe("出す品がない時", () => {
+  test("食材が1つもなければ、追加のしかたを伝える", async ({ page }) => {
+    await openPantry(page);
+    await expect(page.getByText("まだ食材がありません")).toBeVisible();
+    await expect(page.getByText("右下の「＋」から")).toBeInViewport();
+  });
+
+  test("最後の食材を外すと、追加のしかたを伝える", async ({ page }) => {
+    await openPantry(page, ["豆腐"]);
+    await expect(tiles(page, "豆腐")).toBeVisible();
+    await expect(page.getByText("まだ食材がありません")).toBeHidden();
+    await tiles(page, "豆腐").click();
+    await button(page, "一覧から外す").click();
+    await expect(page.getByText("まだ食材がありません")).toBeVisible();
+  });
+
+  test("買うものがなければ、何が出る所かを伝える", async ({ page }) => {
+    await openPantry(page, ["豆腐"]);
+    await button(page, "買うもの(0)").click();
+    await expect(page.getByText("今、買うものはありません")).toBeVisible();
+    await shot(page, "sp-empty-buy");
+  });
+
+  test("期限が近い食材がなければ、何が出る所かを伝える", async ({ page }) => {
+    await openPantry(page, ["豆腐"]);
+    await button(page, "期限(0)").click();
+    await expect(page.getByText("期限が近い食材はありません")).toBeVisible();
+    await shot(page, "sp-empty-due");
+  });
+});
+
 test.describe("食材を加える", () => {
   test("候補から探して選び、まとめて加える", async ({ page }) => {
     await openPantry(page);

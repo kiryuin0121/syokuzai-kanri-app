@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import { spring } from "@/lib/springs";
+import { EmptyNotice } from "../components/empty-notice";
 import { SyncStatus, useListSync } from "../components/list-sync";
 import { PantryList } from "../components/pantry-list";
 import { SearchCandidates } from "../components/search-candidates";
@@ -144,6 +145,10 @@ export function StockPane({
                 );
               }}
             </PantryList>
+            <EmptyNotice
+              show={!word && inventory.items.length === 0}
+              view={view}
+            />
             {word && <SearchCandidates word={word} className="w-90" />}
           </motion.div>
         </motion.div>
