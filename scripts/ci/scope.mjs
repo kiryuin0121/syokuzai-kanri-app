@@ -23,7 +23,7 @@ const RULES = [
   [/^(?:\.worktreeinclude|LICENSE)$/, []],
   // GitHub の設定。アプリのテストでは確かめられない
   [/^\.github\/(?:CODEOWNERS|pull_request_template\.md|dependabot\.yml)$/, []],
-  [/^\.github\/workflows\/(?:images|watch)\.yml$/, []],
+  [/^\.github\/workflows\/(?:claude|images|watch)\.yml$/, []],
   // テストと、検査の道具
   [
     /^scripts\/ci\/(?:check-(?:migrations|data|pr)\.\w+|seed\.sql)$/,
@@ -31,7 +31,7 @@ const RULES = [
   ],
   [/^scripts\/ci\/(?:neon-proxy\.mjs|compare-shots\.sh)$/, ["code", "screen"]],
   [/^scripts\/ci\/(?:base|post-images|smoke|watch)\.sh$/, []],
-  [/^scripts\/ci\/(?:risk|scope)\.mjs$/, ["code"]],
+  [/^scripts\/ci\/(?:image-list|risk|scope)\.mjs$/, ["code"]],
   [/^scripts\/db-copy\.mjs$/, ["code"]],
   [/^\.git(?:ignore|attributes)$/, ["code"]],
   // 公開の設定。画面のテストは、これを通さずにビルドする

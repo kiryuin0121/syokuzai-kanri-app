@@ -13,6 +13,9 @@ const CODE = /\.(?:[cm]?[jt]sx?|css|jsonc?)$/;
 const SELF = /^scripts\/ci\/|(?:code-rules|check-pr)\.test\.ts$/;
 const IGNORE =
   /biome-ignore|基準の例外 \d|@ts-(?:ignore|expect-error|nocheck)|eslint-disable/;
+// DB の接続先と、よくある鍵の形。手元の検査用の接続先は除く
+const SECRET =
+  /\bpostgres(?:ql)?:\/\/[^\s:/@]+:[^\s@<$]+@(?!localhost\b|127\.)|\bnpg_\w{8,}|\bsk-[\w-]{20,}|\bgh[opsu]_\w{30,}|\bgithub_pat_\w{30,}|\bAKIA[A-Z0-9]{16}\b|-----BEGIN [A-Z ]*PRIVATE KEY|\bBETTER_AUTH_SECRET["']?\s*[=:]\s*["']?(?!only-for-automated-checks)[\w+/=-]{32,}/;
 const SKIP =
   /\b(?:test|it|describe)\.(?:describe\.)?(?:skip|fixme|todo|only|fails?|skipIf|runIf)\b/;
 // データが消えるか書き換わる、または公開中の1つ前の版が動かなくなる SQL
@@ -56,19 +59,20 @@ export function isRiskySql(sql) {
   });
 }
 
+const isExcused = (path, reasons) =>
+  reasons.some(
+    (r) => r.file === path && String(r.reason ?? "").trim().length >= 10,
+  );
+
 /**
  * @param {{ status: string, path: string, added: string[], removed: string[] }[]} files
  * @param {{ file: string, reason: string }[]} reasons この PR で書き足した理由
  */
 export function findProblems(files, reasons) {
-  const excused = (path) =>
-    reasons.some(
-      (r) => r.file === path && String(r.reason ?? "").trim().length >= 10,
-    );
   const problems = [];
   for (const { status, path, added, removed } of files) {
     const need = (message) => {
-      if (!excused(path)) problems.push(`${path}: ${message}`);
+      if (!isExcused(path, reasons)) problems.push(`${path}: ${message}`);
     };
     if (/(?:^|\/)\.env/.test(path)) {
       problems.push(`${path}: 秘密の情報のファイルは入れられません`);
@@ -97,6 +101,22 @@ export function findProblems(files, reasons) {
     }
   }
   return problems;
+}
+
+/**
+ * 鍵のような文字を足したファイル。後のコミットで消しても、公開した履歴には残るので、途中のコミットも調べる
+ * @param {{ path: string, added: string[] }[]} changes
+ * @param {{ file: string, reason: string }[]} reasons
+ */
+export function findSecrets(changes, reasons) {
+  const found = changes
+    .filter(({ added }) => added.some((line) => SECRET.test(line)))
+    .map(({ path }) => path)
+    .filter((path) => !isExcused(path, reasons));
+  return [...new Set(found)].map(
+    (path) =>
+      `${path}: 鍵か、DB の接続先のような文字があります。消すコミットを足しても、履歴に残ります。main から新しいブランチを作り、鍵を除いて入れ直してください。もう push した鍵は、作り直してください`,
+  );
 }
 
 /** git diff の出力を、ファイルごとの増えた行と消えた行に分ける */
@@ -209,17 +229,30 @@ function main(base) {
       files.push({ status: "M", path, added: [], removed: [] });
     }
   }
-  let problems = findProblems(files, newReasons(from));
+  const reasons = newReasons(from);
+  const commits = parseDiff(
+    git(
+      "log",
+      "-p",
+      "--format=",
+      "--no-renames",
+      "--no-ext-diff",
+      "--no-color",
+      "-U0",
+      `${from}..HEAD`,
+    ),
+  );
+  // マージの時に入った物は、コミットごとの差分に出ないので、全体の差分も調べる
+  const secrets = findSecrets([...files, ...commits], reasons);
+  let problems = [...secrets, ...findProblems(files, reasons)];
   if (!problems.length) return;
   const reverted = findReverted(from, "HEAD");
   if (reverted) {
     console.log(`${reverted.slice(0, 7)} をそのまま取り消す変更です`);
-    problems = findProblems(
-      files.filter(
-        (f) => f.path.startsWith("prisma/") || /(?:^|\/)\.env/.test(f.path),
-      ),
-      newReasons(from),
+    const kept = files.filter(
+      (f) => f.path.startsWith("prisma/") || /(?:^|\/)\.env/.test(f.path),
     );
+    problems = [...secrets, ...findProblems(kept, reasons)];
     if (!problems.length) return;
   }
   console.error(problems.join("\n"));

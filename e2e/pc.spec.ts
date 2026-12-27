@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 import { expect, sent, shot, test } from "./account";
 import {
+  allView,
+  appTitle,
   button,
   candidate,
   countReads,
@@ -351,6 +353,81 @@ test("設定から QR コードを開き、閉じると設定に戻る", async (
   await shot(page, "pc-9-qr");
   await dialog.getByRole("button", { name: "閉じる" }).click();
   await expect(page.getByRole("dialog", { name: "設定" })).toBeVisible();
+});
+
+test.describe("左上のアプリ名を押すと、「すべて」に戻る", () => {
+  test("買うものの表示から", async ({ page }) => {
+    await openPantry(page, [{ name: "にんじん", state: "nai" }, "豆腐"]);
+    await button(page, "買うもの(1)").click();
+    await expect(tiles(page)).toHaveCount(1);
+    await appTitle(page).click();
+    await expect(allView(page)).toBeVisible();
+    await expect(tiles(page)).toHaveCount(2);
+  });
+
+  test("期限の表示から", async ({ page }) => {
+    await openPantry(page, ["にんじん", "豆腐"]);
+    await button(page, "期限(0)").click();
+    await expect(tiles(page)).toHaveCount(0);
+    await appTitle(page).click();
+    await expect(allView(page)).toBeVisible();
+    await expect(tiles(page)).toHaveCount(2);
+  });
+
+  test("一覧の下の方からは、先頭に戻る", async ({ page }) => {
+    const names = firstFoods(80);
+    await openPantry(page, names);
+    await tiles(page, names[79]).scrollIntoViewIfNeeded();
+    await expect(tiles(page, names[0])).not.toBeInViewport();
+    await appTitle(page).click();
+    await expect(tiles(page, names[0])).toBeInViewport({ ratio: 1 });
+  });
+
+  test("キーボードだけで", async ({ page }) => {
+    await openPantry(page, ["にんじん"]);
+    await button(page, "期限(0)").click();
+    await expect(allView(page)).toBeHidden();
+    // 前にある物へ、Tab で順に戻る
+    await expect(async () => {
+      await page.keyboard.press("Shift+Tab");
+      await expect(appTitle(page)).toBeFocused({ timeout: 100 });
+    }).toPass({ intervals: [0] });
+    await page.keyboard.press("Enter");
+    await expect(allView(page)).toBeVisible();
+  });
+
+  test("検索中なら、語を消す", async ({ page }) => {
+    await openPantry(page, ["にんじん", "豆腐"]);
+    await button(page, "期限(0)").click();
+    await page.getByLabel("在庫を探す").fill("にん");
+    await expect(tiles(page)).toHaveCount(1);
+    await appTitle(page).click();
+    await expect(page.getByLabel("在庫を探す")).toHaveValue("");
+    await expect(allView(page)).toBeVisible();
+    await expect(tiles(page)).toHaveCount(2);
+  });
+
+  test("状態を変えている途中なら、保存せずに閉じる", async ({ page }) => {
+    await openPantry(page, ["にんじん"]);
+    await tiles(page, "にんじん").click();
+    await option(page, "ない").click();
+    await appTitle(page).click();
+    await expect(button(page, "決定")).toBeHidden();
+    await expect(button(page, "にんじん、ある")).toBeVisible();
+  });
+
+  test("食材を追加している途中なら、加えずに閉じる", async ({ page }) => {
+    await openPantry(page, ["豆腐"]);
+    await button(page, "買うもの(0)").click();
+    await page.getByRole("button", { name: "食材を追加", exact: true }).click();
+    await candidate(page, "にんじん").click();
+    await expect(button(page, "1品を追加")).toBeVisible();
+    await appTitle(page).click();
+    await expect(page.getByLabel("在庫を探す")).toBeVisible();
+    await expect(allView(page)).toBeVisible();
+    await expect(tiles(page)).toHaveCount(1);
+    await expect(tiles(page, "豆腐")).toBeVisible();
+  });
 });
 
 test.describe("一覧の先頭で、さらに上へスクロールする", () => {

@@ -37,8 +37,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ### Git と公開
 
 - `main` に直接コミットも push もしない。`main` に入ると、Vercel が本番に公開する。変更はブランチと Pull Request（以下 PR）で出す。
-- PR を出したら `gh pr merge --auto --merge` で予約する。検査の合格と承認がそろうと、自動で取り込まれる。予約せずにマージしない。`kiryuin0121` が出した PR は、本人が承認できないので予約せず、`submit` の「`kiryuin0121` の PR」に従う。
-- GitHub の保護を飛ばす操作（`gh pr merge --admin` など）は、`kiryuin0121` 本人が、その PR について、その場で頼んだ時だけ行う。その時も、「検査」に合格してから行う（例外は `docs/recovery.ja.md` の「公開が止まった時」だけ）。
+- PR を出したら `gh pr merge --auto --merge` で予約する。検査の合格と承認がそろうと、自動で取り込まれる。予約せずにマージしない。`kiryuin0121` が出した PR は承認が要らず、予約すると検査の合格だけで公開される。必ずマージしてよいかを聞いてから、`submit` の「`kiryuin0121` の PR」に従って予約する。
+- GitHub の保護を飛ばさない（`gh pr merge --admin`、保護の設定の変更など）。「検査」は、`kiryuin0121` でも飛ばせない（例外は `docs/recovery.ja.md` の「公開が止まった時」だけ）。
 - `git push --force`、`git reset --hard`、`git clean`、`git stash drop`、`git branch -D` を使わない。
 - 自分が作っていない未コミットの変更を、消したり上書きしたりしない。見つけたら、内容を説明して扱いを聞く。
 - 頼まれていない変更を混ぜない。1つの依頼を、1つのブランチと1つの PR にする。
@@ -49,7 +49,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 - データベースの構造（`prisma/`、`prisma.config.ts`）と、マイグレーションの実行
 - ログインと権限（`src/lib/auth*.ts`、`src/lib/session.ts`、`src/lib/api.ts`、`src/proxy.ts`、`src/features/auth/`、`src/app/api/`）
-- 在庫の保存と同期（`src/lib/prisma.ts`、`src/features/pantry/` の `server.ts`、`schema.ts`、`state/`。画面の状態だけの `state/ui.ts` は除く）
+- 新しいページと URL（`src/app/`）と、外部のサービスに情報を送る物（アクセス解析など）
+- 在庫の保存と同期（`src/lib/prisma.ts`、`src/features/pantry/` の `server.ts`、`schema.ts`、`model.ts`、`state/`。画面の状態だけの `state/ui.ts` は除く）
 - ライブラリの追加・更新・削除
 - 公開と接続の設定（`vercel.json`、`next.config.ts`、`src/env.ts`、`.gitignore`、`.worktreeinclude`）
 - 検査とルール（`.github/`、`.agents/`、`.codex/`、`scripts/`、`AGENTS.md`、`biome.json`、`tsconfig.json`、`playwright.config.ts`、`vitest.config.mts`、`src/__tests__/`）と、今あるテストの変更

@@ -2,6 +2,8 @@ import type { Page } from "@playwright/test";
 import { CATALOG } from "../src/features/pantry/catalog";
 import { expect, shot, test } from "./account";
 import {
+  allView,
+  appTitle,
   button,
   candidate,
   firstFoods,
@@ -94,6 +96,18 @@ test("開閉や回転をしても、見ていた品が画面に残る", async ({
     await expect(heading).toBeInViewport();
     await expect(meat).toHaveAttribute("aria-current", "true");
   }
+});
+
+test("左上のアプリ名を押すと、候補も検索も閉じて「すべて」に戻る", async ({
+  page,
+}) => {
+  await page.getByLabel("在庫を探す").fill("ねぎ");
+  await addButton(page).tap();
+  await candidate(page, "冷凍うどん").tap();
+  await appTitle(page).tap();
+  await expect(page.getByLabel("在庫を探す")).toHaveValue("");
+  await expect(allView(page)).toBeVisible();
+  await expect(tiles(page, "にんじん")).toBeInViewport();
 });
 
 test.describe("開閉しても、途中の内容が残る", () => {
