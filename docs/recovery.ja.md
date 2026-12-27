@@ -48,3 +48,4 @@ node scripts/backup-db.mjs <控えを置くフォルダ>
 ## 4. 設定を戻す
 
 変える前の設定の控えは、`kiryuin0121` の PC の Claude の記憶フォルダにあります（`ruleset-main-*.json`、`vercel-env-*.json`）。
+
