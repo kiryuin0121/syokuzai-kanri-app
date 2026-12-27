@@ -45,7 +45,12 @@ export const GearIcon = (p: Props) => (
 export const CheckIcon = (p: Props) => (
   <svg {...svg(22, 22, p)}>
     <circle cx="11" cy="11" r="11" fill="currentColor" />
-    <path d="M6.5 11.3l3 3 6-6.3" {...line} stroke="#fff" strokeWidth="2.2" />
+    <path
+      d="M6.5 11.3l3 3 6-6.3"
+      {...line}
+      strokeWidth="2.2"
+      className="stroke-white"
+    />
   </svg>
 );
 export const RingIcon = (p: Props) => (
@@ -54,9 +59,8 @@ export const RingIcon = (p: Props) => (
       cx="11"
       cy="11"
       r="10"
-      fill="#fff"
-      stroke="#8A8A8A"
       strokeWidth="2"
+      className="fill-white stroke-control"
     />
   </svg>
 );
@@ -91,14 +95,14 @@ export const CrossMark = (p: Props) => (
     <path
       d="M10 10L30 30M30 10L10 30"
       {...line}
-      stroke="#fff"
       strokeWidth="7"
+      className="stroke-white"
     />
     <path
       d="M10 10L30 30M30 10L10 30"
       {...line}
-      stroke="#B52A17"
       strokeWidth="3.5"
+      className="stroke-red"
     />
   </svg>
 );

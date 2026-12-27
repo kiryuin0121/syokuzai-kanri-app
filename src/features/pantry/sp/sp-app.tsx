@@ -4,8 +4,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { Dialog } from "radix-ui";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { Button, IconButton, TextButton } from "@/components/ui/button";
-import { bareInput, fieldBox } from "@/components/ui/field";
 import { GearIcon, PlusIcon, SearchIcon } from "@/components/ui/icons";
+import { SearchBox } from "@/components/ui/search-box";
 import { APP_NAME } from "@/lib/app";
 import { cn } from "@/lib/cn";
 import { EXIT, SPRING, spring } from "@/lib/springs";
@@ -59,7 +59,7 @@ export function SpApp() {
 
   return (
     <div className="fixed inset-0 bg-white pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
-      <div className="relative h-full overflow-hidden bg-[#000]">
+      <div className="relative h-full overflow-hidden bg-black">
         <Backdrop behind={behind}>
           <Home selected={item?.id} />
           <AnimatePresence initial={false}>
@@ -360,26 +360,23 @@ function Search() {
     >
       <div className="flex shrink-0 items-center gap-2.5 border-line border-b px-4 pt-1 pb-2.5">
         <motion.div
-          className={cn(fieldBox, "h-10 flex-1")}
+          className="min-w-0 flex-1"
           initial={{ clipPath: "inset(0% 0% 0% 62%)" }}
           animate={{ clipPath: "inset(0% 0% 0% 0%)" }}
           transition={spring(0.44)}
         >
-          <SearchIcon className="shrink-0" />
-          <input
+          <SearchBox
             ref={input}
-            type="text"
+            className="h-10"
             enterKeyHint="search"
-            autoComplete="off"
-            aria-label="在庫を探す"
+            label="在庫を探す"
             value={query}
-            onChange={(e) => ui.setQuery(e.target.value)}
+            onChange={ui.setQuery}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                 e.currentTarget.blur();
               }
             }}
-            className={bareInput}
           />
         </motion.div>
         <motion.button
@@ -458,19 +455,16 @@ function AddScreen({
           className="short:flex-1 short:border-b-0"
         />
         <div className="px-4 pt-2.5 short:w-70 short:pt-1">
-          <div className={cn(fieldBox, "h-10.5")}>
-            <SearchIcon className="shrink-0" />
-            <input
-              type="search"
-              enterKeyHint="search"
-              autoComplete="off"
-              aria-label="候補から探す"
-              placeholder="候補から探す"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className={cn(bareInput, "placeholder:text-15")}
-            />
-          </div>
+          <SearchBox
+            className="h-10.5"
+            inputClassName="placeholder:text-15"
+            type="search"
+            enterKeyHint="search"
+            label="候補から探す"
+            placeholder="候補から探す"
+            value={query}
+            onChange={setQuery}
+          />
         </div>
       </div>
       <CategoryTabs

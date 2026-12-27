@@ -7,6 +7,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { TextButton } from "@/components/ui/button";
 import { bareInput, FieldError, fieldBox, Label } from "@/components/ui/field";
+import { frame, frameSelected } from "@/components/ui/frame";
 import { DownIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { SPRING } from "@/lib/springs";
@@ -205,9 +206,10 @@ export function RegisterForm({
                         setPicking(false);
                       }}
                       className={cn(
-                        "flex aspect-square w-full items-center justify-center rounded-tile outline-[1.5px] -outline-offset-[1.5px]",
+                        "flex aspect-square w-full items-center justify-center rounded-tile",
+                        frame,
                         icon === v
-                          ? "outline-[3px] -outline-offset-[3px] outline-ink"
+                          ? frameSelected
                           : "outline-transparent hover:outline-control",
                       )}
                     >

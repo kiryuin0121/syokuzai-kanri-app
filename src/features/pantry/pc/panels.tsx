@@ -125,7 +125,7 @@ export function PickedPanel({ picked }: { picked: Candidate[] }) {
                 type="button"
                 aria-label={`${row.name}を選択から外す`}
                 onClick={() => ui.togglePick(row.key)}
-                className="flex size-8 shrink-0 items-center justify-center rounded-lg hover:bg-[#f0f0f0]"
+                className="flex size-8 shrink-0 items-center justify-center rounded-lg hover:bg-hover"
               >
                 <CloseIcon />
               </button>

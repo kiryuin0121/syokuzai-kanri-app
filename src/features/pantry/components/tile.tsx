@@ -7,6 +7,7 @@ import {
   useReducedMotion,
 } from "motion/react";
 import { type ReactNode, useEffect, useRef } from "react";
+import { frame, frameSelected } from "@/components/ui/frame";
 import { CheckIcon, RingIcon, TickIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { EXIT, SPRING } from "@/lib/springs";
@@ -79,12 +80,11 @@ export function Tile({
         aria-label={label}
         aria-pressed={toggle ? mark === "check" : undefined}
         className={cn(
-          "flex h-full min-h-27 w-full select-none flex-col [-webkit-touch-callout:none] items-center rounded-tile pt-5.5 pb-2 text-center outline-[1.5px] -outline-offset-[1.5px] transition-[background-color,outline-color,outline-width,outline-offset] duration-300 ease-out pc:min-h-31.5 pc:pt-6",
+          "flex h-full min-h-27 w-full select-none flex-col [-webkit-touch-callout:none] items-center rounded-tile pt-5.5 pb-2 text-center transition-[background-color,outline-color,outline-width,outline-offset] duration-300 ease-out pc:min-h-31.5 pc:pt-6",
           "focus-visible:outline-[3px] focus-visible:-outline-offset-[3px] focus-visible:outline-ink",
+          frame,
           LOOK[shown],
-          selected
-            ? "outline-[3px] -outline-offset-[3px] outline-ink"
-            : "pc:hover:outline-control",
+          selected ? frameSelected : "pc:hover:outline-control",
         )}
       >
         <Pop

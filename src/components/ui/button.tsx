@@ -73,7 +73,7 @@ export function IconButton({ className, ...props }: HTMLMotionProps<"button">) {
       whileTap={{ scale: 0.88 }}
       transition={SPRING.press}
       className={cn(
-        "flex size-11 shrink-0 items-center justify-center rounded-lg pc:size-10 pc:hover:bg-[#f0f0f0]",
+        "flex size-11 shrink-0 items-center justify-center rounded-lg pc:size-10 pc:hover:bg-hover",
         className,
       )}
       {...props}
@@ -81,12 +81,24 @@ export function IconButton({ className, ...props }: HTMLMotionProps<"button">) {
   );
 }
 
-export function Spinner({ label }: { label: string }) {
+/** 回る印。横に文がなければ、label で何をしているかを伝える */
+export function Spinner({
+  label,
+  spinning = true,
+  className,
+  ...props
+}: HTMLMotionProps<"span"> & { label?: string; spinning?: boolean }) {
   return (
-    <span
-      role="status"
+    <motion.span
+      role={label && "status"}
       aria-label={label}
-      className="inline-block size-5 animate-spin rounded-full border-[2.5px] border-current border-r-transparent"
+      aria-hidden={!label || undefined}
+      className={cn(
+        "inline-block size-5 rounded-full border-[2.5px] border-current border-r-transparent",
+        spinning && "animate-spin",
+        className,
+      )}
+      {...props}
     />
   );
 }

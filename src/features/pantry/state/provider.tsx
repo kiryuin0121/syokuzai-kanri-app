@@ -19,8 +19,8 @@ import { toDay } from "../date";
 import { applyOp } from "../model";
 import type { Snapshot } from "../schema";
 import { createActions } from "./actions";
-import { fetchSnapshot } from "./api";
-import { createOutbox, PANTRY_KEY } from "./outbox";
+import { createOutbox } from "./outbox";
+import { pantryQuery, STALE_MS } from "./pantry-query";
 import { createUi, type UiState } from "./ui";
 
 type Value = {
@@ -69,11 +69,9 @@ function Inner({
   const { outbox, ui } = core;
 
   const { data, dataUpdatedAt } = useQuery({
-    queryKey: PANTRY_KEY,
-    queryFn: ({ signal }) => fetchSnapshot(signal),
+    ...pantryQuery,
     initialData: initial,
     initialDataUpdatedAt: serverNow,
-    staleTime: 20_000,
     // 画面に戻った時の読み直しは、たまった操作を送った後に行う（下の effect）
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -88,8 +86,8 @@ function Inner({
     const disconnect = ui.connectHistory();
     const sync = () => void outbox.sync();
     const unsubscribe = focusManager.subscribe((focused) => {
-      const at = client.getQueryState(PANTRY_KEY)?.dataUpdatedAt ?? 0;
-      if (focused && Date.now() - at > 20_000) sync();
+      const at = client.getQueryState(pantryQuery.queryKey)?.dataUpdatedAt ?? 0;
+      if (focused && Date.now() - at > STALE_MS) sync();
     });
     window.addEventListener("online", sync);
     return () => {
@@ -117,12 +115,15 @@ function Inner({
   );
 }
 
+/** 「今」の表示を進める間隔 */
+const TICK_MS = 20_000;
+
 /** 「今」「今日」の表示を、開いたままでも進める */
 function useNow(initial: number) {
   const [now, setNow] = useState(initial);
   useEffect(() => {
     const tick = () => setNow(Date.now());
-    const id = setInterval(tick, 20_000);
+    const id = setInterval(tick, TICK_MS);
     document.addEventListener("visibilitychange", tick);
     return () => {
       clearInterval(id);

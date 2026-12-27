@@ -206,6 +206,32 @@ test.describe("探す", () => {
   });
 });
 
+for (const reducedMotion of ["reduce", "no-preference"] as const) {
+  const reduce = reducedMotion === "reduce";
+  test(`動きを減らす設定が${reduce ? "あれば、分類のタブはすぐに" : "なければ、分類のタブは滑らかに"}動く`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await openPantry(page);
+    await button(page, "食材を追加").click();
+    await settled(addScreen(page));
+    const tabs = page
+      .getByRole("navigation", { name: "分類" })
+      .getByRole("button");
+    const places = await tabs.last().evaluate(async (tab: HTMLElement) => {
+      tab.click();
+      const seen = new Set<number>();
+      for (let n = 0; n < 40; n++) {
+        await new Promise(requestAnimationFrame);
+        seen.add(tab.getBoundingClientRect().left);
+      }
+      return seen.size;
+    });
+    if (reduce) expect(places).toBeLessThanOrEqual(2);
+    else expect(places).toBeGreaterThan(2);
+  });
+}
+
 test("左右のスワイプで、前後の分類へ移る", async ({ page }) => {
   await openPantry(page);
   await button(page, "食材を追加").click();
