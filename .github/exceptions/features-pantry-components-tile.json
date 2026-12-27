@@ -1,0 +1,4 @@
+{
+  "file": "src/features/pantry/components/tile.tsx",
+  "reason": "分岐は状態ごとの見た目の出し分けだけで、分けると読みにくい"
+}

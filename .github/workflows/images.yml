@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   post:
-    name: 画像を載せる
+    name: 危険な変更と画像を載せる
     if: ${{ github.event.workflow_run.head_repository.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -48,4 +48,4 @@ jobs:
             target=$PR
             [ -n "$target" ] || exit 0
           fi
-          bash scripts/ci/post-images.sh "$RUNNER_TEMP/images" "$target"
+          bash scripts/ci/post-images.sh "$RUNNER_TEMP/images" "$target" "$CONCLUSION"

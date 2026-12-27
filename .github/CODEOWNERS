@@ -10,7 +10,7 @@
 /src/features/pantry/catalog-data.json
 
 # テストは、足すだけならメンバーどうしの承認でよい。今あるテストを消すか書き換えると、
-# 検査（scripts/ci/check-pr.mjs）が .github/exceptions.json への記入を求め、そこで kiryuin0121 の承認が必要になる。
+# 検査（scripts/ci/check-pr.mjs）が .github/exceptions/ への記入を求め、そこで kiryuin0121 の承認が必要になる。
 /e2e/*.spec.ts
 /src/features/**/__tests__/
 /src/lib/__tests__/

@@ -50,3 +50,6 @@ next-env.d.ts
 /test-results
 /playwright-report
 /e2e/.auth
+
+# Codex の、その人だけの設定。ひな形は docs/codex-personal.zh.toml
+/.codex/config.toml

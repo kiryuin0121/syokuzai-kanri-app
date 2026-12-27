@@ -1,0 +1,4 @@
+{
+  "file": "src/features/pantry/sp/category-pager.tsx",
+  "reason": "指の1つの動きの判定なので、分けずに続けて読めるようにする"
+}

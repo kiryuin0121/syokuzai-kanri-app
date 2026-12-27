@@ -1,0 +1,159 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { findLostData } from "../../scripts/ci/check-data.mjs";
+import { isRiskySql } from "../../scripts/ci/check-pr.mjs";
+import { describeRisks, findRisks } from "../../scripts/ci/risk.mjs";
+
+describe("DB の変更", () => {
+  test.each([
+    `UPDATE "item" SET category = 'x';`,
+    `UPDATE "item" AS i SET category = 'x';`,
+    `ALTER TABLE "item" DROP "due";`,
+    `ALTER TABLE "item" DROP CONSTRAINT "a";`,
+    `ALTER TABLE "item" RENAME "due" TO "limit";`,
+    `ALTER TYPE "ItemState" RENAME VALUE 'suk' TO 'few';`,
+    `ALTER TABLE "item" ALTER "name" TYPE INT;`,
+    `CREATE UNIQUE INDEX "a" ON "item"("name");`,
+    `ALTER TABLE "item" ADD CONSTRAINT "a" CHECK (name <> '');`,
+    `ALTER TABLE "item" ADD "a" TEXT NOT NULL;`,
+    `DROP TABLE "item"; CREATE TABLE "item" ("id" TEXT NOT NULL);`,
+    `INSERT INTO "item" (id) VALUES ('a') ON CONFLICT (id) DO UPDATE SET name = 'x';`,
+  ])("理由なしでは止める: %s", (sql) => {
+    expect(isRiskySql(sql)).toBe(true);
+  });
+
+  test.each([
+    `ALTER TABLE "item" ADD COLUMN "a" TEXT;`,
+    `ALTER TABLE "item" ALTER COLUMN "name" DROP NOT NULL;`,
+    `DROP INDEX "item_userId_idx";`,
+    `CREATE INDEX "a" ON "item"("name");`,
+    `-- UPDATE "item" SET a = 1;`,
+    `CREATE TABLE "memo" ("id" TEXT NOT NULL, "itemId" UUID NOT NULL);
+     CREATE UNIQUE INDEX "a" ON "memo"("itemId");
+     ALTER TABLE "memo" ADD CONSTRAINT "b" FOREIGN KEY ("itemId") REFERENCES "item"("id") ON DELETE CASCADE ON UPDATE CASCADE;`,
+  ])("通す: %s", (sql) => {
+    expect(isRiskySql(sql)).toBe(false);
+  });
+
+  test("消えた行、変わった値、消えた列を見つける", () => {
+    const before = {
+      item: [
+        { id: "1", category: "野菜", due: "2026-01-31" },
+        { id: "2", category: "肉", due: null },
+      ],
+    };
+    const after = { item: [{ id: "1", category: "x" }] };
+    expect(findLostData(before, after)).toEqual([
+      'item.category: "野菜" → "x"',
+      'item.due: "2026-01-31" → なし',
+      "item: 行が消えました",
+    ]);
+  });
+
+  test("列と行が増えただけなら、変わったことにしない", () => {
+    const before = { item: [{ id: "1", due: null }] };
+    const after = { item: [{ id: "1", due: null, memo: "" }, { id: "2" }] };
+    expect(findLostData(before, after)).toEqual([]);
+  });
+});
+
+describe("承認する人への警告", () => {
+  test.each([
+    ["prisma/schema.prisma", "データベースの構造"],
+    ["src/lib/auth.ts", "ログインと権限"],
+    ["src/lib/api.ts", "ログインと権限"],
+    ["src/app/api/items/route.ts", "ログインと権限"],
+    ["src/features/pantry/server.ts", "在庫の保存と同期"],
+    ["src/features/pantry/state/outbox.ts", "在庫の保存と同期"],
+    ["package-lock.json", "使う部品（ライブラリ）"],
+    [".github/CODEOWNERS", "検査とルール"],
+    ["src/env.ts", "公開と接続の設定"],
+  ])("%s は「%s」", (file, name) => {
+    expect(findRisks([file]).map((risk) => risk.name)).toEqual([name]);
+  });
+
+  test("見た目だけの変更では、警告しない", () => {
+    const files = ["src/features/pantry/sp/search.tsx", "docs/manual.zh.md"];
+    expect(describeRisks(files)).toContain("危険な分類の変更はありません");
+  });
+
+  test("ファイル名に仕込んだ記号で、表示を変えられない", () => {
+    const text = describeRisks(["prisma/`|<img src=x>.sql"]);
+    expect(text).not.toMatch(/<img|`\|</);
+  });
+});
+
+describe("前の変更の取り消し", () => {
+  const script = resolve("scripts/ci/check-pr.mjs");
+  let dir: string;
+  const git = (...args: string[]) =>
+    execFileSync(
+      "git",
+      ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args],
+      { cwd: dir, encoding: "utf8", stdio: "pipe" },
+    ).trim();
+  const commit = (files: Record<string, string>) => {
+    for (const [path, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, path)), { recursive: true });
+      writeFileSync(join(dir, path), text);
+    }
+    git("add", "-A");
+    git("commit", "-qm", "x");
+    return git("rev-parse", "HEAD");
+  };
+  const check = (base: string) => {
+    try {
+      execFileSync("node", [script, base], { cwd: dir, stdio: "pipe" });
+      return "合格";
+    } catch {
+      return "不合格";
+    }
+  };
+  const TEST = "e2e/a.spec.ts";
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "guard-"));
+    git("init", "-q", "-b", "main");
+    git("config", "core.autocrlf", "false");
+    commit({ "src/a.ts": "1\n", [TEST]: "old\n" });
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  test("そのまま取り消すなら通し、ほかの変更が混ざれば止める", () => {
+    const feature = commit({ "src/a.ts": "2\n", [TEST]: "old\nnew\n" });
+    const main = commit({ "src/b.ts": "later\n" });
+    git("revert", "--no-edit", feature);
+    expect(check(main)).toBe("合格");
+    commit({ [TEST]: "\n" });
+    expect(check(main)).toBe("不合格");
+  }, 30_000);
+
+  test("DB の変更は、ファイルを残した時だけ取り消せる", () => {
+    const sql = "prisma/migrations/1/migration.sql";
+    const feature = commit({
+      [TEST]: "old\nnew\n",
+      [sql]: 'ALTER TABLE "item" ADD COLUMN "a" TEXT;\n',
+    });
+    git("revert", "--no-edit", feature);
+    expect(check(feature)).toBe("不合格");
+    git("checkout", feature, "--", "prisma");
+    commit({});
+    expect(check(feature)).toBe("合格");
+  }, 30_000);
+
+  test("理由は、1件1ファイルで書く", () => {
+    const base = git("rev-parse", "HEAD");
+    commit({ [TEST]: "changed\n" });
+    expect(check(base)).toBe("不合格");
+    commit({
+      ".github/exceptions/a.json": JSON.stringify({
+        file: TEST,
+        reason: "確かめる動きが変わったため",
+      }),
+    });
+    expect(check(base)).toBe("合格");
+  }, 30_000);
+});

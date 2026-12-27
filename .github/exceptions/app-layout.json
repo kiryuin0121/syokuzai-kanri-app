@@ -1,0 +1,4 @@
+{
+  "file": "src/app/layout.tsx",
+  "reason": "ブラウザ本体に渡す色なので、globals.css の変数を使えない"
+}
