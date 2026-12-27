@@ -50,6 +50,29 @@
       "nursery": {
         "noFloatingPromises": "error",
         "noMisusedPromises": "error"
+      },
+      "complexity": {
+        "noExcessiveCognitiveComplexity": {
+          "level": "error",
+          "options": {
+            "maxAllowedComplexity": 20
+          }
+        },
+        "noExcessiveLinesPerFunction": {
+          "level": "error",
+          "options": {
+            "maxLines": 150,
+            "skipBlankLines": true
+          }
+        }
+      },
+      "performance": {
+        "noBarrelFile": "error"
+      },
+      "suspicious": {
+        "noImportCycles": "error",
+        "noConsole": "error",
+        "noSkippedTests": "error"
       }
     },
     "domains": {
@@ -70,7 +93,8 @@
     },
     {
       "includes": [
-        "src/lib/**",
+        "src/lib/prisma.ts",
+        "src/lib/auth.ts",
         "src/features/*/server.ts",
         "prisma/**",
         "scripts/**"
@@ -111,6 +135,16 @@
             "noPlaywrightMissingAwait": "error",
             "noPlaywrightElementHandle": "error",
             "noPlaywrightUselessAwait": "error"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["scripts/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
           }
         }
       }

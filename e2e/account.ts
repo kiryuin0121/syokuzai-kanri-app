@@ -94,16 +94,35 @@ export async function sent(page: Page) {
     .toBe(true);
 }
 
+/** テストのたびに変わる文字を、決まった文字に置き換える。変更前後の画像を見比べるため */
+const steady = (page: Page) =>
+  page.evaluate(() => {
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+    );
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const text = node.nodeValue ?? "";
+      const fixed = text
+        .replace(/e2e-[0-9a-f-]+@example\.com/, "test@example.com")
+        .replace(/(今日 )\d{1,2}:\d{2}/, "$112:00");
+      if (fixed !== text) node.nodeValue = fixed;
+    }
+  });
+
 /** 見た目を確かめたい時だけ、SHOTS に渡したフォルダへ画面を残す */
 export async function shot(page: Page, name: string) {
   if (!process.env.SHOTS) return;
-  // 動きが終わり、続けて撮った2枚が同じになるまで待つ
+  await steady(page);
+  // 動きが終わり、続けて撮った4枚が同じになるまで待つ
   let last = await page.screenshot();
+  let still = 0;
   await expect(async () => {
     const next = await page.screenshot();
-    const same = next.equals(last);
+    still = next.equals(last) ? still + 1 : 0;
     last = next;
-    expect(same).toBe(true);
+    expect(still).toBeGreaterThanOrEqual(3);
   }).toPass({ intervals: [200] });
   await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
 }

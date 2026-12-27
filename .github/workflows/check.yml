@@ -4,6 +4,9 @@ on:
   pull_request:
   push:
     branches: [main]
+  # 期限など、日付で変わる画面を見比べられるよう、元の画像を毎日撮り直す（日本時間 0:05）
+  schedule:
+    - cron: "5 15 * * *"
 
 permissions:
   contents: read
@@ -13,29 +16,118 @@ concurrency:
   group: check-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
+env:
+  # 検査専用の値。本物の鍵は、PR のコードが動くここには置かない
+  DATABASE_URL: postgresql://check:check@localhost:5432/check
+  BETTER_AUTH_SECRET: only-for-automated-checks-not-a-real-secret
+  NEXT_TELEMETRY_DISABLED: "1"
+  # 比べる元
+  BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+
 jobs:
-  # この名前を、main の保護の「必須の検査」に指定する。変える時は、保護の設定も直す
-  check:
-    name: 検査
+  code:
+    name: コード
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      # ビルドは DB につながない。形だけを満たす、検査専用の値
-      DATABASE_URL: postgresql://check:check@localhost:5432/check
-      BETTER_AUTH_SECRET: only-for-automated-checks-not-a-real-secret
-      NEXT_TELEMETRY_DISABLED: "1"
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+          fetch-depth: 0
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
           cache: npm
       - run: npm ci
       # 検査の中身は package.json の check で決める。手元の提出前の検査と同じもの
       - run: npm run check
-      # ビルドには環境変数が要るので、上のダミー値があるここだけで行う
-      - name: ビルド
+      - name: 検査を弱めていないか
         if: ${{ !cancelled() }}
-        run: npm run build
+        run: node scripts/ci/check-pr.mjs "$BASE"
+
+  database:
+    name: DB の変更
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services: &postgres
+      postgres:
+        # 本番の Neon と同じ版にする
+        image: postgres:18
+        env:
+          POSTGRES_USER: check
+          POSTGRES_PASSWORD: check
+          # アプリの接続の部品は、この方式だけに対応する
+          POSTGRES_HOST_AUTH_METHOD: password
+          POSTGRES_INITDB_ARGS: --auth-host=password
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U check" --health-interval 2s --health-retries 30
+    steps:
+      - *checkout
+      - *node
+      - run: npm ci
+      - run: bash scripts/ci/check-migrations.sh "$BASE"
+
+  screen:
+    name: 画面のテスト (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [api, sp, duo, pc]
+    services: *postgres
+    steps:
+      - *checkout
+      - *node
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: 検査用の DB とアプリを動かす
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
+            -addext subjectAltName=DNS:localhost -keyout "$RUNNER_TEMP/key.pem" -out "$RUNNER_TEMP/cert.pem"
+          sudo sysctl -q net.ipv4.ip_unprivileged_port_start=443
+          node scripts/ci/neon-proxy.mjs "$RUNNER_TEMP/cert.pem" "$RUNNER_TEMP/key.pem" &
+          npx prisma migrate deploy
+          npm run build
+          NODE_EXTRA_CA_CERTS="$RUNNER_TEMP/cert.pem" npm start > "$RUNNER_TEMP/app.log" 2>&1 &
+          curl -sS -o /dev/null --retry 30 --retry-connrefused --retry-delay 1 http://localhost:3000/login
+      - name: 画面のテスト
+        run: npx playwright test --project=${{ matrix.project }}
+        env:
+          BASE_URL: http://localhost:3000
+          SHOTS: shots
+      - name: アプリの記録
+        if: ${{ failure() }}
+        run: tail -n 100 "$RUNNER_TEMP/app.log"
+      - name: 失敗した時の画面と操作の記録
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: 失敗の記録-${{ matrix.project }}
+          path: test-results
+          retention-days: 7
+      - name: 変わった画面だけを選ぶ
+        if: ${{ matrix.project != 'api' }}
+        run: bash scripts/ci/compare-shots.sh shots images "${{ github.event_name }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ matrix.project != 'api' }}
+        with:
+          name: images-${{ matrix.project }}
+          path: images
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # この名前を、main の保護と、Vercel の公開の条件に使っている。変える時は、両方の設定も直す
+  result:
+    name: 検査
+    if: ${{ always() }}
+    needs: [code, database, screen]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: すべて合格したか
+        env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+        run: test "$FAILED" = false

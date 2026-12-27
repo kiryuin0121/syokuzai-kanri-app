@@ -81,6 +81,7 @@ export function CategoryPager({
       dx = 0;
     };
 
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: 指の1つの動きの判定なので、分けると順番を追えない
     const onMove = (e: TouchEvent) => {
       if (!start || e.touches.length > 1) return;
       // 長押しの連続選択の間は、ページを動かさない

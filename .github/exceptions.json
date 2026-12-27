@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/app/layout.tsx",
+    "reason": "ブラウザ本体に渡す色なので、globals.css の変数を使えない"
+  },
+  {
+    "file": "src/app/manifest.ts",
+    "reason": "端末に渡す色なので、globals.css の変数を使えない"
+  },
+  {
+    "file": "src/components/ui/error-screen.tsx",
+    "reason": "想定外の失敗を調べる手がかりを残すため、console を使う"
+  },
+  {
+    "file": "src/features/pantry/components/tile.tsx",
+    "reason": "分岐は状態ごとの見た目の出し分けだけで、分けると読みにくい"
+  },
+  {
+    "file": "src/features/pantry/sp/category-pager.tsx",
+    "reason": "指の1つの動きの判定なので、分けずに続けて読めるようにする"
+  },
+  {
+    "file": "src/features/pantry/use-pull-to-sync.ts",
+    "reason": "指の1つの動きの判定なので、分けずに続けて読めるようにする"
+  },
+  {
+    "file": "e2e/account.ts",
+    "reason": "画像を撮る前に、動きが止まるのを長く待ち、毎回変わる文字をそろえる。確かめる内容は変えていない"
+  }
+]

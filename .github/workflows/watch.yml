@@ -1,0 +1,35 @@
+name: 本番の見守り
+
+# main の検査が終わったら、新しい版が公開されて動いているかを確かめる。1時間ごとにも確かめる
+on:
+  workflow_run:
+    workflows: [自動検査]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    name: 本番を確かめる
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      URL: https://syokuzai-kanri-app.vercel.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: 確かめて、異常があれば issue で知らせる
+        env:
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: bash scripts/ci/watch.sh
