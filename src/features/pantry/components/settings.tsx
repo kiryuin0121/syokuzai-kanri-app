@@ -23,11 +23,15 @@ function useLeave() {
 }
 
 export function SettingsBody({
-  pc,
+  emailClassName,
+  logoutClassName,
+  deleteClassName,
   onQr,
   onDelete,
 }: {
-  pc?: boolean;
+  emailClassName?: string;
+  logoutClassName?: string;
+  deleteClassName?: string;
   /** 渡すと、QR コードの行を出す */
   onQr?: () => void;
   onDelete: () => void;
@@ -43,7 +47,7 @@ export function SettingsBody({
       <h3 className={heading}>アカウント</h3>
       <div className={row}>
         <span className="shrink-0">メールアドレス</span>
-        <span className={cn("min-w-0 truncate text-ink-2", pc && "text-15")}>
+        <span className={cn("min-w-0 truncate text-ink-2", emailClassName)}>
           {email}
         </span>
       </div>
@@ -82,7 +86,7 @@ export function SettingsBody({
         </>
       )}
       <Button
-        className={cn("w-full", pc ? "mt-7" : "mt-8")}
+        className={cn("w-full", logoutClassName)}
         busy={leaving}
         onClick={async () => {
           setLeaving(true);
@@ -99,7 +103,7 @@ export function SettingsBody({
         ログアウト
       </Button>
       <FieldError>{error}</FieldError>
-      <div className={cn("text-center", pc ? "mt-7" : "mt-9")}>
+      <div className={cn("text-center", deleteClassName)}>
         <TextButton
           className="font-bold text-16 text-red no-underline"
           onClick={onDelete}
@@ -111,12 +115,14 @@ export function SettingsBody({
   );
 }
 
-/** アカウントの削除の確認のボタン。SP は縦、PC は横に並べる */
+/** アカウントの削除の確認のボタン。並べ方は className で渡す */
 export function DeleteActions({
-  pc,
+  className,
+  buttonClassName,
   onCancel,
 }: {
-  pc?: boolean;
+  className: string;
+  buttonClassName: string;
   onCancel: () => void;
 }) {
   const leave = useLeave();
@@ -124,16 +130,10 @@ export function DeleteActions({
   const [error, setError] = useState<string>();
   return (
     <>
-      <div
-        className={
-          pc
-            ? "mt-7 flex flex-row-reverse gap-3"
-            : "mt-5.5 flex flex-col gap-2.5"
-        }
-      >
+      <div className={cn("flex", className)}>
         <Button
           variant="danger"
-          className={pc ? "flex-1" : "shrink-0"}
+          className={buttonClassName}
           busy={busy}
           onClick={async () => {
             setBusy(true);
@@ -148,7 +148,7 @@ export function DeleteActions({
         </Button>
         <Button
           variant="sub"
-          className={pc ? "flex-1" : "shrink-0"}
+          className={buttonClassName}
           disabled={busy}
           onClick={onCancel}
         >

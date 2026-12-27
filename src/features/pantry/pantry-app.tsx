@@ -2,6 +2,7 @@
 
 import { MotionConfig } from "motion/react";
 import { useLayoutEffect } from "react";
+import { RegisterDraft } from "./components/register/register-draft";
 import type { Layout } from "./layout";
 import { PcApp } from "./pc/pc-app";
 import type { Snapshot } from "./schema";
@@ -24,7 +25,9 @@ export function PantryApp({
     <MotionConfig reducedMotion="user">
       <LayoutProvider initial={initialLayout}>
         <PantryProvider user={user} initial={initial} now={now}>
-          <Screens />
+          <RegisterDraft>
+            <Screens />
+          </RegisterDraft>
         </PantryProvider>
       </LayoutProvider>
     </MotionConfig>
@@ -38,5 +41,5 @@ function Screens() {
   useLayoutEffect(() => {
     if (layout === "sp") ui.showSearch();
   }, [layout, ui]);
-  return layout === "sp" ? <SpApp /> : <PcApp duo={layout === "duo"} />;
+  return layout === "sp" ? <SpApp /> : <PcApp />;
 }
