@@ -1,0 +1,49 @@
+name: Claude への依頼
+
+# PR のコメントに @claude と書くと、Claude がその PR を直す。
+# kiryuin0121 の契約を使うので、本人のコメントにだけ答える。マージはしない
+on:
+  # 行に付けるコメントや見直しでは動かない。それらは main の外で動き、下の鍵を使えないため
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: read
+  id-token: write
+
+# 同じ PR では1つずつ動かす。途中では止めない
+concurrency:
+  group: claude-${{ github.event.issue.number }}-${{ github.event.comment.user.login == 'kiryuin0121' && contains(github.event.comment.body, '@claude') && 'run' || github.run_id }}
+
+jobs:
+  claude:
+    name: Claude が答える
+    if: ${{ github.event.issue.pull_request && github.event.comment.user.login == 'kiryuin0121' && contains(github.event.comment.body, '@claude') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # 鍵は、main の設定からしか使えない置き場所に入れる。リポジトリ全体の secret にすると、
+    # 書き込み権限のある人が、自分のブランチの workflow から取り出せる
+    environment: claude
+    env:
+      # 検査専用の値。本物の鍵は置かない
+      DATABASE_URL: postgresql://check:check@localhost:5432/check
+      BETTER_AUTH_SECRET: only-for-automated-checks-not-a-real-secret
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # 公開リポジトリなので、知らない人のコメントを読ませない
+          include_comments_by_actor: "kiryuin0121,Ale97291,github-actions[bot],claude[bot]"
+          claude_args: |
+            --allowedTools "Bash(npm ci),Bash(npm run check),Bash(npx biome check --write)"
+            --append-system-prompt "始める前に AGENTS.md を読み、従う。日本語で、Git や GitHub を知らない人にも分かるように短く答える。コードを変えたら、npm ci と npm run check を通してから push する。画面のテストとビルドは、push の後に GitHub が確かめる。マージ、承認、main への push はしない。マージを頼まれたら、この PR の画面の一番下から行えることを伝える。"
