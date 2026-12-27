@@ -6,8 +6,9 @@ import { pathToFileURL } from "node:url";
 
 const DEVICES = { sp: "スマホ", duo: "iPhone Duo", pc: "PC" };
 
-/** PNG の先頭に書かれた、幅と高さを比べる */
-const isWide = (png) => png.readUInt32BE(16) > png.readUInt32BE(20);
+/** PNG の先頭に書かれた、幅と高さを比べる。途中で切れた画像は、横長とみなさない */
+const isWide = (png) =>
+  png.length >= 24 && png.readUInt32BE(16) > png.readUInt32BE(20);
 
 /**
  * @param {string} dir

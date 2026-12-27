@@ -205,6 +205,18 @@ describe("前の変更の取り消し", () => {
     expect(check(base)).toBe("不合格");
   }, 30_000);
 
+  test("ログインの鍵と、マージの時に入った鍵も止める", () => {
+    const base = git("rev-parse", "HEAD");
+    const secret = `BETTER_AUTH_SECRET=${"a1".repeat(16)}\n`;
+    git("switch", "-qc", "other");
+    commit({ "src/b.ts": "1\n" });
+    git("switch", "-q", "main");
+    commit({ "src/c.ts": "1\n" });
+    git("merge", "-q", "--no-commit", "other");
+    commit({ "docs/a.md": secret });
+    expect(check(base)).toBe("不合格");
+  }, 30_000);
+
   test("手元の接続先と、書き方の見本は、鍵にしない", () => {
     const base = git("rev-parse", "HEAD");
     const local = KEY.replace("db.example.com", "localhost:5432");
@@ -239,6 +251,7 @@ test("PR の画像は、横長の画面だけ大きく載せる", () => {
   writeFileSync(join(dir, "sp-a.after.png"), png(375, 812));
   writeFileSync(join(dir, "pc-a.before.png"), png(1440, 900));
   writeFileSync(join(dir, "pc-a.after.png"), png(1440, 900));
+  writeFileSync(join(dir, "sp-broken.after.png"), Buffer.alloc(8));
   const text = listImages(dir, "u");
   rmSync(dir, { recursive: true });
   expect(text).toContain(

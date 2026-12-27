@@ -15,7 +15,7 @@ const IGNORE =
   /biome-ignore|基準の例外 \d|@ts-(?:ignore|expect-error|nocheck)|eslint-disable/;
 // DB の接続先と、よくある鍵の形。手元の検査用の接続先は除く
 const SECRET =
-  /\bpostgres(?:ql)?:\/\/[^\s:/@]+:[^\s@<$]+@(?!localhost\b|127\.)|\bnpg_\w{8,}|\bsk-[\w-]{20,}|\bgh[opsu]_\w{30,}|\bgithub_pat_\w{30,}|\bAKIA[A-Z0-9]{16}\b|-----BEGIN [A-Z ]*PRIVATE KEY/;
+  /\bpostgres(?:ql)?:\/\/[^\s:/@]+:[^\s@<$]+@(?!localhost\b|127\.)|\bnpg_\w{8,}|\bsk-[\w-]{20,}|\bgh[opsu]_\w{30,}|\bgithub_pat_\w{30,}|\bAKIA[A-Z0-9]{16}\b|-----BEGIN [A-Z ]*PRIVATE KEY|\bBETTER_AUTH_SECRET["']?\s*[=:]\s*["']?(?!only-for-automated-checks)[\w+/=-]{32,}/;
 const SKIP =
   /\b(?:test|it|describe)\.(?:describe\.)?(?:skip|fixme|todo|only|fails?|skipIf|runIf)\b/;
 // データが消えるか書き換わる、または公開中の1つ前の版が動かなくなる SQL
@@ -242,7 +242,8 @@ function main(base) {
       `${from}..HEAD`,
     ),
   );
-  const secrets = findSecrets(commits, reasons);
+  // マージの時に入った物は、コミットごとの差分に出ないので、全体の差分も調べる
+  const secrets = findSecrets([...files, ...commits], reasons);
   let problems = [...secrets, ...findProblems(files, reasons)];
   if (!problems.length) return;
   const reverted = findReverted(from, "HEAD");
