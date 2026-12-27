@@ -38,6 +38,17 @@ test("開いて横にすると、一覧を見ながら状態を変えられる",
   await expect(button(page, "にんじん、ない")).toBeVisible();
 });
 
+test("食材が1つもない時の案内が、開いても閉じても画面に収まる", async ({
+  page,
+}) => {
+  await openPantry(page);
+  const next = page.getByText("右下の「＋」から");
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await shot(page, "duo-empty");
+  await page.setViewportSize(CLOSED_LANDSCAPE);
+  await expect(next).toBeInViewport({ ratio: 1 });
+});
+
 test("登録のボタンが、画面に収まる", async ({ page }) => {
   await addButton(page).tap();
   await button(page, "候補にない食材を登録").tap();

@@ -23,6 +23,23 @@ const mark = async (page: Page, name: string) => {
   await button(page, `${name}を選ぶ`).click();
 };
 
+test.describe("出す品がない時", () => {
+  test("食材が1つもなければ、追加のしかたを伝える", async ({ page }) => {
+    await openPantry(page);
+    await expect(page.getByText("まだ食材がありません")).toBeVisible();
+    await expect(page.getByText("右下の「＋」から")).toBeInViewport();
+  });
+
+  test("検索で見つからない時は、一覧が空の時の文を出さない", async ({
+    page,
+  }) => {
+    await openPantry(page);
+    await page.getByLabel("在庫を探す").fill("にん");
+    await expect(page.getByText("を含む 0品")).toBeVisible();
+    await expect(page.getByText("まだ食材がありません")).toBeHidden();
+  });
+});
+
 test.describe("食材を加える", () => {
   test("候補から探して選び、まとめて加える", async ({ page }) => {
     await openPantry(page);
