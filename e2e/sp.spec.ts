@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 import { expect, sent, shot, test } from "./account";
 import {
+  allView,
+  appTitle,
   button,
   candidate,
   countReads,
@@ -163,6 +165,48 @@ test.describe("買う", () => {
     await shot(page, "sp-10-buy-drag");
     await finger.drag(from, to, button(page, "キャベツ、少ない"));
     await expect(button(page, "買うもの(2)")).toBeVisible();
+  });
+});
+
+test.describe("左上のアプリ名を押すと、「すべて」に戻る", () => {
+  test("買うものの表示から", async ({ page }) => {
+    await openPantry(page, [{ name: "にんじん", state: "nai" }, "豆腐"]);
+    await button(page, "買うもの(1)").click();
+    await expect(tiles(page)).toHaveCount(1);
+    await appTitle(page).click();
+    await expect(allView(page)).toBeVisible();
+    await expect(tiles(page)).toHaveCount(2);
+  });
+
+  test("期限の表示から", async ({ page }) => {
+    await openPantry(page, ["にんじん", "豆腐"]);
+    await button(page, "期限(0)").click();
+    await expect(tiles(page)).toHaveCount(0);
+    await appTitle(page).click();
+    await expect(allView(page)).toBeVisible();
+    await expect(tiles(page)).toHaveCount(2);
+  });
+
+  test("一覧の下の方からは、先頭に戻る", async ({ page }) => {
+    const names = firstFoods(40);
+    await openPantry(page, names);
+    await tiles(page, names[39]).scrollIntoViewIfNeeded();
+    await expect(tiles(page, names[0])).not.toBeInViewport();
+    await appTitle(page).click();
+    await expect(tiles(page, names[0])).toBeInViewport({ ratio: 1 });
+  });
+
+  test("キーボードだけで", async ({ page }) => {
+    await openPantry(page, ["にんじん"]);
+    await button(page, "期限(0)").click();
+    await expect(allView(page)).toBeHidden();
+    // 前にある物へ、Tab で順に戻る
+    await expect(async () => {
+      await page.keyboard.press("Shift+Tab");
+      await expect(appTitle(page)).toBeFocused({ timeout: 100 });
+    }).toPass({ intervals: [0] });
+    await page.keyboard.press("Enter");
+    await expect(allView(page)).toBeVisible();
   });
 });
 

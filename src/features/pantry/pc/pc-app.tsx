@@ -38,6 +38,12 @@ export function PcApp() {
     scroll.toTop();
     ui.setView(next);
   };
+  /** 検索や候補など、開いている物をすべて閉じて、「すべて」の一覧の先頭に戻る */
+  const goHome = () => {
+    ui.close(Number.POSITIVE_INFINITY);
+    ui.setQuery("");
+    changeView("all");
+  };
 
   return (
     <div className="fixed inset-0 grid duo:grid-cols-[12.5rem_minmax(0,1fr)_18rem] grid-cols-[14.5rem_minmax(0,1fr)_20rem] duo:grid-rows-[4rem_minmax(0,1fr)] grid-rows-[4.5rem_minmax(0,1fr)] overflow-hidden bg-white pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
@@ -47,6 +53,7 @@ export function PcApp() {
         scroll={scroll}
         candidates={candidates}
         addScroll={addScroll}
+        onHome={goHome}
       />
       <TopBar adding={adding} />
       <main className="relative min-h-0 overflow-hidden">

@@ -42,6 +42,14 @@ export async function openPantry(page: Page, foods: Food[] = []) {
 export const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name });
 
+/** 左上のアプリ名 */
+export const appTitle = (page: Page) =>
+  page.getByRole("button", { name: "食材管理アプリ", exact: true });
+
+/** 「すべて」の表示を選んでいる時だけ見つかる */
+export const allView = (page: Page) =>
+  page.getByRole("button", { name: "すべて", pressed: true });
+
 /** 一覧にある品。名前を渡さなければ、すべての品 */
 export const tiles = (page: Page, name = "") =>
   button(page, new RegExp(`^${name || ".+"}、(ある|少ない|ない|買った)`));
