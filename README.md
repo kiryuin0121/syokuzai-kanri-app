@@ -83,9 +83,9 @@
 <tr><th align="center" style="text-align: center; border-right: 1px solid rgba(128, 128, 128, 0.6)">技術</th><th align="center" style="text-align: center">選んだ理由</th></tr>
 </thead>
 <tbody>
-<tr><td style="border-right: 1px solid rgba(128, 128, 128, 0.6)"><img src="docs/icons/neon.svg" width="16" height="16" alt=""> <a href="https://neon.com/">Neon</a></td><td>公開先の <a href="https://vercel.com/">Vercel</a> と連携しやすいです。<br>使わない間に休止しても、次のアクセスで自動的に再開します。<br><br><a href="https://supabase.com/">Supabase</a> の無料プランは、7日ほど使わないと停止し、手動での再開が必要です。更に1年放置すると手動での再開すらも難しくなります。<br>冬休みに制作を一時的にストップすること、来年以降にアプリが動作しなくなるなどの手間とリスクを考慮し、避けることにしました。</td></tr>
-<tr><td style="border-right: 1px solid rgba(128, 128, 128, 0.6)"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/prisma-dark.svg"><img src="docs/icons/prisma.svg" width="16" height="16" alt=""></picture> <a href="https://www.prisma.io/">Prisma</a></td><td>DB の操作を、SQL ではなく TypeScript で書くために使います。列名や型を間違えても、実行する前に型の検査で気づけます。入力値は SQL の文と分けて渡されるので、SQL インジェクションも防げます。<br>担当者が最初に勉強した ORM でもあり、AI エージェントが書いた DB の処理を、読んで確かめられます。<br><br>食材を変更する時は、在庫の更新と、「元に戻す」ための変更前の記録を、1つのトランザクションにまとめて保存します。途中で失敗すると両方とも取り消されるので、在庫だけが変わって元に戻せなくなることはありません。</td></tr>
-<tr><td style="border-right: 1px solid rgba(128, 128, 128, 0.6)"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/betterauth-dark.svg"><img src="docs/icons/betterauth.svg" width="16" height="16" alt=""></picture> <a href="https://better-auth.com/">Better Auth</a></td><td>利用者のパスワードを安全に管理するため、自作ではなく、実績のある Better Auth を使いました（<a href="https://www.npmjs.com/package/better-auth">npm</a> で週に約2,300万回ダウンロード、2026年12月時点）。<br><br>パスワードのハッシュ化に加え、総当たりや CSRF への対策も標準で備えています。<br>脆弱性が見つかった時も、修正版に更新し、迅速に対応できます。</td></tr>
+<tr><td nowrap style="border-right: 1px solid rgba(128, 128, 128, 0.6)"><img src="docs/icons/neon.svg" width="16" height="16" alt=""> <a href="https://neon.com/">Neon</a></td><td>公開先の <a href="https://vercel.com/">Vercel</a> と連携しやすいです。<br>使わない間に休止しても、次のアクセスで自動的に再開します。<br><br><a href="https://supabase.com/">Supabase</a> の無料プランは、7日ほど使わないと停止し、手動での再開が必要です。更に1年放置すると手動での再開すらも難しくなります。<br>冬休みに制作を一時的にストップすること、来年以降にアプリが動作しなくなるなどの手間とリスクを考慮し、避けることにしました。</td></tr>
+<tr><td nowrap style="border-right: 1px solid rgba(128, 128, 128, 0.6)"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/prisma-dark.svg"><img src="docs/icons/prisma.svg" width="16" height="16" alt=""></picture> <a href="https://www.prisma.io/">Prisma</a></td><td>DB の操作を、SQL ではなく TypeScript で書くために使います。列名や型を間違えても、実行する前に型の検査で気づけます。入力値は SQL の文と分けて渡されるので、SQL インジェクションも防げます。<br>担当者が最初に勉強した ORM でもあり、AI エージェントが書いた DB の処理を、読んで確かめられます。<br><br>食材を変更する時は、在庫の更新と、「元に戻す」ための変更前の記録を、1つのトランザクションにまとめて保存します。途中で失敗すると両方とも取り消されるので、在庫だけが変わって元に戻せなくなることはありません。</td></tr>
+<tr><td nowrap style="border-right: 1px solid rgba(128, 128, 128, 0.6)"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/betterauth-dark.svg"><img src="docs/icons/betterauth.svg" width="16" height="16" alt=""></picture> <a href="https://better-auth.com/">Better Auth</a></td><td>利用者のパスワードを安全に管理するため、自作ではなく、実績のある Better Auth を使いました（<a href="https://www.npmjs.com/package/better-auth">npm</a> で週に約2,300万回ダウンロード、2026年12月時点）。<br><br>パスワードのハッシュ化に加え、総当たりや CSRF への対策も標準で備えています。<br>脆弱性が見つかった時も、修正版に更新し、迅速に対応できます。</td></tr>
 </tbody>
 </table>
 
@@ -104,8 +104,8 @@ CSS を別のファイルに分けると、コンポーネントを1つ編集す
 <tr><th align="center" style="text-align: center; border-right: 1px solid rgba(128, 128, 128, 0.6)">技術</th><th align="center" style="text-align: center">選んだ理由</th></tr>
 </thead>
 <tbody>
-<tr><td style="border-right: 1px solid rgba(128, 128, 128, 0.6)"><img src="docs/icons/tailwindcss.svg" width="16" height="16" alt=""> <a href="https://tailwindcss.com/">Tailwind CSS</a></td><td>スタイリングを TSX 要素の <code>className</code> propsとして書けます。<br>ユーティリティクラスを指定することで、クラス名を考える必要がなくなり、どのコンポーネントでも決められた値を使えるため、アプリ全体で CSS に一貫性を持たせやすいです。</td></tr>
-<tr><td style="border-right: 1px solid rgba(128, 128, 128, 0.6)"><img src="docs/icons/motion.png" width="16" height="16" alt=""> <a href="https://motion.dev/">Motion</a></td><td>アニメーションの記述を、TSX の要素の props として書けます。<br>Reactコンポーネントのライフサイクルの都合により、素のCSSでは実現困難な要素が消える時の動きも、その要素の <code>exit</code> propsに定義できます。</td></tr>
+<tr><td nowrap style="border-right: 1px solid rgba(128, 128, 128, 0.6)"><img src="docs/icons/tailwindcss.svg" width="16" height="16" alt=""> <a href="https://tailwindcss.com/">Tailwind CSS</a></td><td>スタイリングを TSX 要素の <code>className</code> propsとして書けます。<br>ユーティリティクラスを指定することで、クラス名を考える必要がなくなり、どのコンポーネントでも決められた値を使えるため、アプリ全体で CSS に一貫性を持たせやすいです。</td></tr>
+<tr><td nowrap style="border-right: 1px solid rgba(128, 128, 128, 0.6)"><img src="docs/icons/motion.png" width="16" height="16" alt=""> <a href="https://motion.dev/">Motion</a></td><td>アニメーションの記述を、TSX の要素の props として書けます。<br>Reactコンポーネントのライフサイクルの都合により、素のCSSでは実現困難な要素が消える時の動きも、その要素の <code>exit</code> propsに定義できます。</td></tr>
 </tbody>
 </table>
 
@@ -122,8 +122,8 @@ CSS を別のファイルに分けると、コンポーネントを1つ編集す
 <tr><th align="center" style="text-align: center; border-right: 1px solid rgba(128, 128, 128, 0.6)">技術</th><th align="center" style="text-align: center">選んだ理由</th></tr>
 </thead>
 <tbody>
-<tr><td style="border-right: 1px solid rgba(128, 128, 128, 0.6)"><img src="docs/icons/reactquery.svg" width="16" height="16" alt=""> <a href="https://tanstack.com/query/latest">TanStack Query</a></td><td>同じ在庫をスマホと PC の両方から変更できるので、開いたままの画面は、表示が古くなることがあります。TanStack Query なら、サーバーから最新の在庫を取得して画面に反映する処理を、まとめて管理できます。<br>取得の途中で食材を変更した時は、その取得を取り消せるので、変更前の在庫で画面が上書きされるのを防げます。前回取得した時刻も分かるため、直後の無駄な通信も省けます。</td></tr>
-<tr><td style="border-right: 1px solid rgba(128, 128, 128, 0.6)"><img src="docs/icons/zustand.png" width="16" height="16" alt=""> <a href="https://zustand.docs.pmnd.rs/">Zustand</a></td><td>食材の変更は、サーバーに送り終えるまで端末に残しておかないと、通信が切れた時に失われます。Zustand の <code>persist</code> を使えば、変更を <code>localStorage</code> に保存できるので、アプリを閉じても、次に開いた時に送れます。<br>検索中の言葉や選択中の食材も、Zustand で管理します。React コンポーネントの外に状態を持つので、iPhone Duo の開閉で画面の配置が切り替わっても消えません。サーバーへの送信処理からも、同じ状態を直接読み書きできます。</td></tr>
+<tr><td nowrap style="border-right: 1px solid rgba(128, 128, 128, 0.6)"><img src="docs/icons/reactquery.svg" width="16" height="16" alt=""> <a href="https://tanstack.com/query/latest">TanStack Query</a></td><td>同じ在庫をスマホと PC の両方から変更できるので、開いたままの画面は、表示が古くなることがあります。TanStack Query なら、サーバーから最新の在庫を取得して画面に反映する処理を、まとめて管理できます。<br>取得の途中で食材を変更した時は、その取得を取り消せるので、変更前の在庫で画面が上書きされるのを防げます。前回取得した時刻も分かるため、直後の無駄な通信も省けます。</td></tr>
+<tr><td nowrap style="border-right: 1px solid rgba(128, 128, 128, 0.6)"><img src="docs/icons/zustand.png" width="16" height="16" alt=""> <a href="https://zustand.docs.pmnd.rs/">Zustand</a></td><td>食材の変更は、サーバーに送り終えるまで端末に残しておかないと、通信が切れた時に失われます。Zustand の <code>persist</code> を使えば、変更を <code>localStorage</code> に保存できるので、アプリを閉じても、次に開いた時に送れます。<br>検索中の言葉や選択中の食材も、Zustand で管理します。React コンポーネントの外に状態を持つので、iPhone Duo の開閉で画面の配置が切り替わっても消えません。サーバーへの送信処理からも、同じ状態を直接読み書きできます。</td></tr>
 </tbody>
 </table>
 
