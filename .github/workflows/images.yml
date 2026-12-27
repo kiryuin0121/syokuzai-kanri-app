@@ -40,7 +40,7 @@ jobs:
           PR: ${{ github.event.workflow_run.pull_requests[0].number }}
         run: |
           mkdir -p "$RUNNER_TEMP/images"
-          if [ "$EVENT" = push ]; then
+          if [ "$EVENT" != pull_request ]; then
             # 失敗した時の画面を、見比べる元にしない
             [ "$CONCLUSION" = success ] || exit 0
             target=main

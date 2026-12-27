@@ -22,7 +22,7 @@ rm -rf "$dir" && mkdir -p "$dir"
 # PR のコードが作った物なので、名前と中身が画像の物だけを受け取る
 find "$images" -type f | while read -r file; do
   name=$(basename "$file")
-  [[ $name =~ ^[a-z0-9-]+(\.before|\.after)?\.png$ ]] || continue
+  [[ $name =~ ^[A-Za-z0-9_-]+(\.before|\.after)?\.png$ ]] || continue
   [ "$(head -c 8 "$file" | od -An -tx1 | tr -d ' \n')" = 89504e470d0a1a0a ] || continue
   cp "$file" "$dir/$name"
 done

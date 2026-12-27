@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # main の画面と見比べ、変わった物だけを before と after の組で残す。
-# 使い方: compare-shots.sh <撮った画面> <出力先> <push か pull_request>
+# 使い方: compare-shots.sh <撮った画面> <出力先> <動かしたきっかけ（push など）>
 set -euo pipefail
 shots=$1 out=$2 event=$3
 mkdir -p "$out"
 [ -d "$shots" ] || exit 0
 
 # main では、次に見比べるための元として、すべて残す
-if [ "$event" = push ]; then
+if [ "$event" != pull_request ]; then
   cp "$shots"/*.png "$out"/
   exit 0
 fi

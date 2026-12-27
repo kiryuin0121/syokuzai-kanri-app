@@ -4,6 +4,9 @@ on:
   pull_request:
   push:
     branches: [main]
+  # 期限など、日付で変わる画面を見比べられるよう、元の画像を毎日撮り直す（日本時間 0:05）
+  schedule:
+    - cron: "5 15 * * *"
 
 permissions:
   contents: read
@@ -19,7 +22,7 @@ env:
   BETTER_AUTH_SECRET: only-for-automated-checks-not-a-real-secret
   NEXT_TELEMETRY_DISABLED: "1"
   # 比べる元
-  BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+  BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
 
 jobs:
   code:
