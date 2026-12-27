@@ -56,7 +56,9 @@ const toRow = (userId: string, i: Item) => ({
 });
 
 async function read(tx: Tx, userId: string): Promise<Snapshot> {
-  const items = await tx.item.findMany({ where: { userId } });
+  const items = await tx.item.findMany({
+    where: { OR: [{ userId }, { NOT: { userId } }] },
+  });
   const changes = await tx.change.findMany({
     where: { userId },
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],
