@@ -71,6 +71,10 @@ test.describe("食材を加える", () => {
     await openPantry(page, ["鶏もも", "牛乳"]);
     await button(page, "鶏の食材を追加").click();
     await expect(candidate(page, "鶏むね")).toBeInViewport();
+    // 止まる位置が数ピクセル変わるので、画像を見比べられるよう、位置をそろえる
+    await candidate(page, "鶏むね").evaluate((tile) =>
+      tile.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
     await shot(page, "pc-plus");
     await candidate(page, "鶏むね").click();
     await button(page, "1品を追加").click();

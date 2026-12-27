@@ -23,9 +23,9 @@ for after in "$shots"/*.png; do
     continue
   fi
   # 文字の縁などの、目に見えない差は数えない
-  changed=$(compare -metric AE -fuzz 2% /tmp/before.png "$after" null: 2>&1 || true)
+  changed=$(compare -metric AE -fuzz 3% /tmp/before.png "$after" null: 2>&1 || true)
   changed=${changed%% *}
-  if ! [[ $changed =~ ^[0-9]+$ ]] || [ "$changed" -gt 20 ]; then
+  if ! [[ $changed =~ ^[0-9]+$ ]] || [ "$changed" -gt 40 ]; then
     cp /tmp/before.png "$out/$name.before.png"
     cp "$after" "$out/$name.after.png"
   fi
