@@ -37,7 +37,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ### Git と公開
 
 - `main` に直接コミットも push もしない。`main` に入ると、Vercel が本番に公開する。変更はブランチと Pull Request（以下 PR）で出す。
-- PR のマージは `kiryuin0121` が決める。GitHub の保護を飛ばす操作（`gh pr merge --admin` など）は、`kiryuin0121` 本人が、その PR について、その場で頼んだ時だけ行う。
+- PR を出したら `gh pr merge --auto --merge` で予約する。検査と、必要な時の `kiryuin0121` の承認がそろうと、自動で取り込まれる。予約せずにマージしない。GitHub の保護を飛ばす操作（`gh pr merge --admin` など）は、`kiryuin0121` 本人が、その PR について、その場で頼んだ時だけ行う。
 - `git push --force`、`git reset --hard`、`git clean`、`git stash drop`、`git branch -D` を使わない。
 - 自分が作っていない未コミットの変更を、消したり上書きしたりしない。見つけたら、内容を説明して扱いを聞く。
 - 頼まれていない変更を混ぜない。1つの依頼を、1つのブランチと1つの PR にする。
@@ -50,12 +50,12 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - 認証（`src/lib/auth.ts`、`src/lib/session.ts`、`src/proxy.ts`、`src/features/auth/`）
 - 在庫の読み書き（`src/features/pantry/server.ts`、`src/app/api/`）
 - ライブラリの追加・更新・削除、`scripts/`、`vercel.json`、`.github/`、`.agents/`、`AGENTS.md`
-- 検査の規則（`biome.json`、`src/__tests__/code-rules.test.ts`）
+- 検査の規則（`biome.json`、`src/__tests__/code-rules.test.ts`）と、今あるテストの変更
 
 ### 品質
 
 - コードを書く前と、提出の前に、`.agents/skills/write-code/SKILL.md` を読んで従う。小さな変更でも省かない。
-- 検査を通すために、規則をゆるめたり、テストを消したり弱めたりしない。`biome-ignore` と「基準の例外」は、守れない理由がある時だけ、理由と一緒に書く。
+- 検査を通すために、規則をゆるめたり、テストを消したり弱めたりしない。`biome-ignore` と「基準の例外」を増やす時、今あるテストを変える時は、理由を `.github/exceptions.json` に `{ "file": "パス", "reason": "10文字以上の理由" }` の形で足す。
 - 提出の前に `npm run check` を通す。ビルドは、PR を出した後に GitHub の検査で確かめる。
 - 画面を変えたら、スマホ、iPhone Duo、PC の3つの配置への影響を確かめる。
 - 画面の文言は日本語で書く。
@@ -63,9 +63,21 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ### この環境での注意
 
-- プレビュー環境は、本番と同じデータベースにつながる。
+- プレビュー環境は、本番とは別の、プレビュー専用のデータベースにつながる。
 - `npm run test:e2e` はアカウントを作って消す。手元の開発用データベースにだけ使い、`BASE_URL` に本番やプレビューの URL を入れない。
 - Windows の PowerShell で `npm` や `npx` が止められたら、実行ポリシーは変えず、`npm.cmd`、`npx.cmd` を使う。
+
+## Code Review Rules
+
+PR を見直す時は、次だけを指摘する。書き方の好みと、自動検査で分かることは指摘しない。指摘は日本語で書く。
+
+- 本人以外のデータを、読めるか変えられる。ログインや入力の確認が抜けている。
+- 秘密の情報や、ほかの人の情報が、画面、記録、リポジトリに出る。
+- 在庫が消える、二重になる、元に戻せなくなる。通信が切れた時や、2台で同時に使った時も考える。
+- DB の変更で、公開中の1つ前の版が動かなくなる。
+- テストが、変えた動きを確かめていない。今あるテストや検査を弱めている。
+- `.agents/skills/write-code/SKILL.md` の〔確認〕の項目に反している。番号を添える。
+- PR の説明にない変更が混ざっている。
 
 ## 作業の進め方
 

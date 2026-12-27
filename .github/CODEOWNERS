@@ -4,8 +4,14 @@
 # 新しく増えたファイルは、ここに書くまで承認が必要になる。
 *                                       @kiryuin0121
 
-# 持ち主を書かない行は、承認なしで取り込める。
-# 実行されるコードと、検査の内容(テスト)は、ここに加えない。
+# 持ち主を書かない行は、検査に合格すれば承認なしで取り込める。
+# 画面に出る絵、実行されるコード、検査の規則は、ここに加えない。
 /docs/
-/public/icons/
 /src/features/pantry/catalog-data.json
+
+# テストは、足すだけなら承認は要らない。今あるテストを消すか書き換えると、
+# 検査（scripts/ci/check-pr.mjs）が .github/exceptions.json への記入を求め、そこで承認が必要になる。
+/e2e/*.spec.ts
+/src/features/**/__tests__/
+/src/lib/__tests__/
+/e2e/isolation.spec.ts                  @kiryuin0121

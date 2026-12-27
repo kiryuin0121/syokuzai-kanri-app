@@ -8,6 +8,8 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
+  // 1つだけ動かす印の消し忘れで、ほかのテストが飛ばされないようにする
+  forbidOnly: !!process.env.CI,
   workers: 2,
   reporter: "list",
   use: {
