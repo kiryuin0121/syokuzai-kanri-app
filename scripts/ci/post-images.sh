@@ -11,7 +11,9 @@ dir=$([ "$target" = main ] && echo main || echo "pr/$target")
 work=$(mktemp -d)
 cd "$work"
 git init -q
-gh auth setup-git
+# この場だけの設定にして、動かした人の Git の設定は変えない
+git config credential.helper ""
+git config --add credential.helper "!gh auth git-credential"
 git remote add origin "https://github.com/$repo.git"
 if git fetch -q --depth 1 origin pr-images; then git checkout -q -b pr-images FETCH_HEAD; else
   git checkout -q --orphan pr-images
