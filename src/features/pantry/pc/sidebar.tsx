@@ -1,8 +1,8 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { APP_NAME } from "@/lib/app";
 import { SPRING } from "@/lib/springs";
+import { AppTitle } from "../components/app-title";
 import { SyncAlert } from "../components/sync-alert";
 import type { CategoryScroll } from "../scroll/use-category-scroll";
 import type { Candidates, Inventory } from "../use-lists";
@@ -15,18 +15,22 @@ export function Sidebar({
   scroll,
   candidates,
   addScroll,
+  onHome,
 }: {
   adding: boolean;
   inventory: Inventory;
   scroll: CategoryScroll;
   candidates: Candidates;
   addScroll: CategoryScroll;
+  /** アプリ名を押した時 */
+  onHome: () => void;
 }) {
   return (
     <aside className="row-span-2 flex flex-col overflow-hidden border-line border-r bg-side px-4 pt-6 duo:px-2 duo:pt-5">
-      <h1 className="h-8.5 shrink-0 whitespace-nowrap pl-2 font-bold text-20 duo:text-18">
-        {APP_NAME}
-      </h1>
+      <AppTitle
+        className="h-8.5 shrink-0 whitespace-nowrap pl-2 font-bold text-20 duo:text-18"
+        onPress={onHome}
+      />
       <div className="h-9 shrink-0 pl-2">
         <SyncAlert />
       </div>
