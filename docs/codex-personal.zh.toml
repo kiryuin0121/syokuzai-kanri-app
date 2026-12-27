@@ -1,5 +1,5 @@
 # 只对你一个人、只在这个项目里生效的 Codex 设置（中国語を話す、開発が初めての人のためのひな形）
-# 使用方法：把这个文件复制为项目文件夹里的 .codex/config.toml（见 manual.zh.md 的 1-6）。
+# 使用方法：把这个文件复制为项目文件夹里的 .codex/config.toml（见 manual.zh.md 的 1-9）。
 # .codex/config.toml 不会上传到 GitHub，也不影响你的其他项目。
 
 developer_instructions = """
