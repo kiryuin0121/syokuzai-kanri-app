@@ -13,7 +13,7 @@ const RISKS = [
   {
     name: "ログインと権限",
     files:
-      /^src\/(?:lib\/(?:auth|session|api)[^/]*|proxy\.ts|features\/auth\/|app\/api\/)/,
+      /^src\/(?:lib\/(?:auth|session|api)[^/]*|(?:proxy|middleware)\.ts|features\/auth\/|app\/api\/)/,
     look: "ほかの人のデータが見えたり、ログインできなくなったりするおそれがあります。頼んだ覚えのない変更なら、承認しないでください",
   },
   {
@@ -30,13 +30,13 @@ const RISKS = [
   {
     name: "検査とルール",
     files:
-      /^(?:\.github\/|\.agents\/|\.codex\/|scripts\/|src\/__tests__\/|AGENTS\.md$|(?:biome|tsconfig)\.json$|(?:playwright|vitest)\.config\.)/,
+      /^(?:\.github\/|\.agents\/|\.codex\/|scripts\/|src\/__tests__\/|docs\/codex-|\.claude\/|\.mcp\.json$|(?:.*\/)?(?:AGENTS|CLAUDE)[^/]*\.md$|(?:biome|tsconfig)\.json$|(?:playwright|vitest)\.config\.)/,
     look: "今後の間違いを止める仕組みが変わります。弱めていないか、理由（.github/exceptions/）を読んでください",
   },
   {
     name: "公開と接続の設定",
     files:
-      /^(?:vercel\.json|\.gitignore|\.worktreeinclude|(?:next|postcss)\.config\.|src\/env\.ts$)/,
+      /^(?:vercel\.|\.npmrc$|\.gitignore|\.worktreeinclude|(?:next|postcss)\.config\.|src\/(?:env|instrumentation[^/]*)\.ts$)/,
     look: "公開のしかたや、接続先が変わるおそれがあります。何のためかが PR に書いてあるか確かめてください",
   },
 ];
@@ -54,7 +54,7 @@ export function findRisks(files) {
 export function describeRisks(files) {
   const risks = findRisks(files);
   if (!risks.length) {
-    return "## 危険な分類の変更はありません\n\n見た目と動きだけを確かめてください。\n";
+    return "## 危険な分類の変更はありません\n";
   }
   // ファイルの名前は PR を出した人が決められるので、記号を取り除く
   const safe = (file) => file.replace(/[^\p{L}\p{N}_./()[\]-]/gu, "?");
@@ -75,6 +75,6 @@ export function describeRisks(files) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const files = readFileSync(0, "utf8").split("\n").filter(Boolean);
+  const files = readFileSync(0, "utf8").split(/\r?\n/).filter(Boolean);
   process.stdout.write(describeRisks(files));
 }

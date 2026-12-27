@@ -13,12 +13,15 @@ const CODE = /\.(?:[cm]?[jt]sx?|css|jsonc?)$/;
 const SELF = /^scripts\/ci\/|(?:code-rules|check-pr)\.test\.ts$/;
 const IGNORE =
   /biome-ignore|基準の例外 \d|@ts-(?:ignore|expect-error|nocheck)|eslint-disable/;
+const SKIP =
+  /\b(?:test|it|describe)\.(?:describe\.)?(?:skip|fixme|todo|only|fails?|skipIf|runIf)\b/;
 // データが消えるか書き換わる、または公開中の1つ前の版が動かなくなる SQL
 const DESTRUCTIVE = [
   /\bDROP\s+(?!INDEX\b|DEFAULT\b|NOT\s+NULL\b)/i,
   /\b(?:TRUNCATE|DELETE\s+FROM)\b/i,
   /(?<!\bON\s+)\bUPDATE\s+(?:ONLY\s+)?["\w.]+\s+(?:AS\s+\w+\s+|\w+\s+)?SET\b/i,
-  /\bDO\s+UPDATE\b/i,
+  /\bDO\s+UPDATE\b|\bMERGE\s+INTO\b/i,
+  /\bSET\s+SCHEMA\b|\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:CONSTRAINT\s+)?TRIGGER\b|\bADD\s+VALUE\b/i,
   /\bRENAME\s+(?:TO|COLUMN|VALUE|CONSTRAINT|"?\w+"?\s+TO)\b/i,
   /\bSET\s+NOT\s+NULL\b/i,
   /\bALTER\s+(?:COLUMN\s+)?"?\w+"?\s+(?:SET\s+DATA\s+)?TYPE\b/i,
@@ -29,13 +32,15 @@ const CONSTRAINT =
 const REQUIRED_COLUMN =
   /\bADD\s+(?:COLUMN\s+)?(?!CONSTRAINT\b)(?:(?!\bDEFAULT\b)[^,;])*\bNOT\s+NULL\b(?![^,;]*\bDEFAULT\b)/i;
 const TABLE =
-  /(?:TABLE|\bON)\s+(?:IF\s+(?:NOT\s+)?EXISTS\s+)?(?:ONLY\s+)?"?(\w+)"?/i;
+  /(?:TABLE|\bON)\s+(?:IF\s+(?:NOT\s+)?EXISTS\s+)?(?:ONLY\s+)?(?:"?\w+"?\.)?"?(\w+)"?/i;
 
 /** この SQL を当てると、データや公開中のアプリを壊すおそれがあるか */
 export function isRiskySql(sql) {
   const statements = sql
     .replace(/\/\*[\s\S]*?\*\//g, " ")
     .replace(/--.*$/gm, "")
+    // DECIMAL(65,30) のような、型の中のコンマで区切らない
+    .replace(/\(\s*\d+\s*(?:,\s*\d+\s*)?\)/g, "")
     .split(";");
   // このマイグレーションで作る表は空なので、決まりを足してもよい
   const created = new Set();
@@ -57,7 +62,9 @@ export function isRiskySql(sql) {
  */
 export function findProblems(files, reasons) {
   const excused = (path) =>
-    reasons.some((r) => r.file === path && r.reason.trim().length >= 10);
+    reasons.some(
+      (r) => r.file === path && String(r.reason ?? "").trim().length >= 10,
+    );
   const problems = [];
   for (const { status, path, added, removed } of files) {
     const need = (message) => {
@@ -77,6 +84,9 @@ export function findProblems(files, reasons) {
     }
     if (TEST.test(path) && removed.some((line) => line.trim())) {
       need("今あるテストを、消すか書き換えています");
+    }
+    if (TEST.test(path) && added.some((l) => SKIP.test(l))) {
+      need("動かさないテストがあります");
     }
     if (
       CODE.test(path) &&
@@ -128,6 +138,8 @@ function fingerprint(from, to) {
     "--no-renames",
     "--no-ext-diff",
     "--no-color",
+    // 近くの行が後で変わっていても、同じ変更と分かるよう、前後の行を含めない
+    "-U0",
     from,
     to,
     "--",

@@ -553,6 +553,7 @@ Codex は、通信する時や変更の記録を残す時に、あなたの許�
 | 場面 | 対応 |
 |---|---|
 | 見るだけのもの:`git status`、`git diff`、`git fetch`、`gh pr view`、`gh pr list`、`gh pr checks`、`gh run view`、`gh api user` | 許可してよい |
+| 環境の確認での `git config --local user.email`、`user.name`(記録に残るメールアドレスを、GitHub の匿名のものに変える) | 許可してよい |
 | 開始や提出に同意した直後の `git switch`、`git add`、`git commit`、`git pull`、`git merge origin/main`、`gh pr create`、`gh pr edit` | 許可してよい |
 | 提出に同意した後の `gh pr merge --auto --merge`(**`--auto` がある**) | 許可してよい。予約するだけで、検査に合格し、kiryuin が承認した後に、自動で採用される |
 | 指摘への対応で、GitHub の指摘に返信する、解決済みにする(`gh api … comments`、`resolveReviewThread`) | 直し方に同意した後なら、許可してよい |

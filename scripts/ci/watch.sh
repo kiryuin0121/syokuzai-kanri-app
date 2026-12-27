@@ -39,7 +39,7 @@ elif [ -n "${SHA:-}" ] && [ "$SHA" = "$(gh api "repos/$GITHUB_REPOSITORY/commits
   # 続けてマージした時は、最後の版だけを待つ
   # 公開中の版との違いが文書だけなら、Vercel は公開し直さない
   now=$(curl -sSI -m 20 "$URL/login" | tr -d '\r' | sed -n 's/^x-version: //Ip')
-  if [ -n "$now" ] && gh api "repos/$GITHUB_REPOSITORY/compare/$now...$SHA" --jq '.files[].filename' | node scripts/ci/docs-only.mjs; then
+  if [ -n "$now" ] && gh api "repos/$GITHUB_REPOSITORY/compare/$now...$SHA" --jq '.files[] | .filename, (.previous_filename // empty)' | node scripts/ci/docs-only.mjs; then
     echo "合格: 文書だけの変更なので、公開し直さない" > "$log"
     resolve "$stopped"
   elif bash scripts/ci/smoke.sh version "$URL" "$SHA" > "$log" 2>&1; then resolve "$stopped"; else report "$stopped"; fi

@@ -13,7 +13,7 @@ permissions:
 
 # 同じ PR に続けて push したら、古い検査は止める
 concurrency:
-  group: check-${{ github.event.pull_request.number || github.sha }}
+  group: check-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 env:
@@ -25,11 +25,15 @@ env:
   BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
 
 jobs:
-  # 文書だけの変更なら、下の重い検査を省く。毎日の検査では省かない
+  # 文書だけの変更なら、下の重い検査を省く。
+  # main では、1つ前の版が「検査」に合格している時だけ省く。落ちた版が、次の文書の変更と一緒に公開されるのを防ぐ
   scope:
     name: 変更の範囲
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
     outputs:
       docs_only: ${{ steps.scope.outputs.docs_only }}
     steps:
@@ -42,9 +46,18 @@ jobs:
         run: node scripts/ci/check-pr.mjs "$BASE"
       - id: scope
         if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           docs_only=false
-          if [ "$GITHUB_EVENT_NAME" != schedule ] && git diff --no-renames --name-only "$(git merge-base "$BASE" HEAD)" HEAD | node scripts/ci/docs-only.mjs; then docs_only=true; fi
+          base_ok=false
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) base_ok=true ;;
+            push)
+              base_ok=$(gh api --method GET "repos/$GITHUB_REPOSITORY/commits/$BASE/check-runs" -f check_name=検査 \
+                --jq '.check_runs | length > 0 and all(.conclusion == "success")' || echo false) ;;
+          esac
+          if [ "$base_ok" = true ] && git diff --no-renames --name-only "$(git merge-base "$BASE" HEAD)" HEAD | node scripts/ci/docs-only.mjs; then docs_only=true; fi
           echo "docs_only=$docs_only" | tee -a "$GITHUB_OUTPUT"
 
   code:

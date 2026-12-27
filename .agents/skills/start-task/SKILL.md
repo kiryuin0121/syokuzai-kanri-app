@@ -18,7 +18,7 @@ description: 新しい作業を始め、実装して、動作を見てもらう�
 ## 作業の開始
 
 1. `git status` で、残っている変更がないか確認する。あれば、内容を説明して扱いを聞く。
-2. 相手が出した、開いている PR を `gh pr list --author @me --json number,title,mergeable,reviewDecision,statusCheckRollup,autoMergeRequest` で調べる。未対応の指摘、検査の失敗、衝突、予約の外れがあれば先に知らせ、直すか、新しい作業を始めるかを聞く。直すなら `review-feedback` に進む。
+2. 相手が出した、開いている PR を `gh pr list --author @me --json number,title,mergeable,reviewDecision,statusCheckRollup,autoMergeRequest,comments,reviews` で調べる。行に付いた指摘は `gh api repos/{owner}/{repo}/pulls/<番号>/comments` で読む。未対応の指摘、検査の失敗、衝突、予約の外れがあれば先に知らせ、直すか、新しい作業を始めるかを聞く。直すなら `review-feedback` に進む。
 3. `main` に移って `git pull --ff-only` で最新にし、`feat/<短い英語>` または `fix/<短い英語>` のブランチを作る。
 4. 依頼を自分の言葉で言い直し、変わる画面と、変わらない部分を短く示す。了承を得てから書き始める。
 5. 新しい画面を作る時と、画面の配置を大きく変える時だけ、実装の前に見た目の案（簡単な図か、仮の画面の画像）を作り、`kiryuin0121` に見せて了承を得てもらう。完成してからの作り直しを防ぐため。文言や色などの小さな変更では行わない。

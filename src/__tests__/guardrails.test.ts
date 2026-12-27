@@ -22,6 +22,9 @@ describe("DB の変更", () => {
     `ALTER TABLE "item" ADD "a" TEXT NOT NULL;`,
     `DROP TABLE "item"; CREATE TABLE "item" ("id" TEXT NOT NULL);`,
     `INSERT INTO "item" (id) VALUES ('a') ON CONFLICT (id) DO UPDATE SET name = 'x';`,
+    `ALTER TABLE "item" ADD COLUMN "p" DECIMAL(65,30) NOT NULL;`,
+    `CREATE TABLE "public"."memo" ("id" TEXT); CREATE UNIQUE INDEX "a" ON "public"."item"("name");`,
+    `ALTER TYPE "ItemState" ADD VALUE 'few';`,
   ])("理由なしでは止める: %s", (sql) => {
     expect(isRiskySql(sql)).toBe(true);
   });
@@ -66,6 +69,7 @@ test("検査を省くのは、文書だけの時に限る", () => {
   expect(isDocsOnly(["README.md", "src/a.ts"])).toBe(false);
   expect(isDocsOnly(["AGENTS.md"])).toBe(false);
   expect(isDocsOnly(["docs/codex-personal.zh.toml"])).toBe(false);
+  expect(isDocsOnly(["docs/AGENTS.md"])).toBe(false);
   expect(isDocsOnly([])).toBe(false);
 });
 
@@ -151,6 +155,21 @@ describe("前の変更の取り消し", () => {
     git("checkout", feature, "--", "prisma");
     commit({});
     expect(check(feature)).toBe("合格");
+  }, 30_000);
+
+  test("近くの行が後で変わっていても、そのままの取り消しは通す", () => {
+    commit({ [TEST]: "1\n2\n3\n4\n5\n" });
+    const feature = commit({ [TEST]: "1\n2\nx\n4\n5\n" });
+    const main = commit({ [TEST]: "1\n2\nx\n4\ny\n" });
+    commit({ [TEST]: "1\n2\n3\n4\ny\n" });
+    expect(feature).not.toBe(main);
+    expect(check(main)).toBe("合格");
+  }, 30_000);
+
+  test("テストを足して、ほかのテストを止める変更は止める", () => {
+    const base = git("rev-parse", "HEAD");
+    commit({ [TEST]: "old\ntest.skip(true);\n" });
+    expect(check(base)).toBe("不合格");
   }, 30_000);
 
   test("理由は、1件1ファイルで書く", () => {

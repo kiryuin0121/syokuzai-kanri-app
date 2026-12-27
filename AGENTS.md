@@ -72,7 +72,7 @@ PR では、この範囲の変更が、GitHub で自動の警告になる（`scr
 変えたのが `README.md` と、`docs/` の文書と画像だけなら、手順を軽くする。感覚で決めず、コミットした後に次の命令で決める。0 で終われば文書だけ、1 なら全部の手順を行う。
 
 ```bash
-git diff --name-only origin/main...HEAD | node scripts/ci/docs-only.mjs
+git diff --no-renames --name-only origin/main...HEAD | node scripts/ci/docs-only.mjs
 ```
 
 - 省く物：`write-code`、`reviewer`、「基準の見直し」の表、手元の `npm run check`、アプリの起動。GitHub の重い検査と Vercel のビルドは、自動で省かれる。

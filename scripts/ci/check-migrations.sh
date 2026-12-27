@@ -8,7 +8,7 @@ swap() { rm -rf prisma/migrations && git checkout -q "$1" -- prisma/migrations; 
 dump() {
   local tables sql='select json_build_object('
   tables=$(psql "$DATABASE_URL" -Atc "select tablename from pg_tables where schemaname = 'public' and tablename <> '_prisma_migrations' order by 1" | tr -d '\r')
-  for table in $tables; do sql+="'$table', (select json_agg(to_jsonb(t) order by t.id) from \"$table\" t),"; done
+  for table in $tables; do sql+="'$table', (select json_agg(to_jsonb(t) order by to_jsonb(t)::text) from \"$table\" t),"; done
   psql "$DATABASE_URL" -Atc "${sql%,})" > "$1"
 }
 

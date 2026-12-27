@@ -72,8 +72,10 @@ gh api "repos/$repo/pulls/$target/files" --paginate --jq '.[] | .filename, (.pre
       echo "| $name | $before | <img src=\"$base/$name.after.png\" width=\"300\"> |"
     done
   fi
-  echo
-  echo "動きと押しやすさは、画像では分かりません。Vercel のコメントにあるプレビューを開き、触って確かめてください。"
+  if ! node "$ci/docs-only.mjs" < files.txt; then
+    echo
+    echo "動きと押しやすさは、画像では分かりません。Vercel のコメントにあるプレビューを開き、触って確かめてください。"
+  fi
 } > body.md
 old=$(gh api "repos/$repo/issues/$target/comments" --paginate --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -1)
 if [ -n "$old" ]; then gh api -X PATCH "repos/$repo/issues/comments/$old" -F body=@body.md --silent; else

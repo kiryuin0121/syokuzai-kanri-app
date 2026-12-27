@@ -21,7 +21,7 @@ description: 変更をコミットし、検査と見直しをして PR を作る
 ## PR を出した後
 
 1. PR を出したのが `kiryuin0121` でなければ、`gh pr merge --auto --merge` で、自動の取り込みを予約する。`kiryuin0121` なら、下の「`kiryuin0121` の PR」に進む。
-2. `gh pr checks --watch` で GitHub の検査を待つ（3分から5分ほど）。失敗したら、`gh run view --log-failed` で原因を調べ、直して同じブランチに push する。検査に通すためだけにテストや規則を弱めない。
+2. `gh pr checks --watch` で GitHub の検査を待つ（3分から5分ほど）。失敗したら、`gh run view <実行の番号> --log-failed`（番号は `gh pr checks` の URL にある） で原因を調べ、直して同じブランチに push する。検査に通すためだけにテストや規則を弱めない。
 3. PR に自動の見直し（Codex）の指摘が付いていれば、`review-feedback` の手順で直す。
 4. 承認の依頼は、GitHub が自動で `kiryuin0121` に送る。`gh pr view --json reviewRequests` で届いていることを確かめ、なければ `gh pr edit --add-reviewer kiryuin0121` で頼む。
 5. PR の URL と、承認されれば自動で公開されることを伝える。人が連絡し直す必要はない。

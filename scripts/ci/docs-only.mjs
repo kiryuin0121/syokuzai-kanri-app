@@ -5,8 +5,10 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-/** 人が読む文書と画像だけ。AGENTS.md、.agents/、docs/ の .toml は、AI の動きを変えるので含めない */
-const DOCS = /^(?:README\.md|docs\/.+\.(?:md|svg|png|jpe?g|gif|webp))$/;
+/** 人が読む文書と画像だけ。AI は docs/ の中の AGENTS.md と CLAUDE.md も読む。
+ * AGENTS.md、.agents/、docs/ の .toml は、AI の動きを変えるので含めない */
+const DOCS =
+  /^(?:README\.md|docs\/(?!(?:.*\/)?(?:AGENTS|CLAUDE)[^/]*$).+\.(?:md|svg|png|jpe?g|gif|webp))$/;
 
 /** @param {string[]} files */
 export const isDocsOnly = (files) =>
@@ -42,5 +44,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   } catch (error) {
     console.error(`比べられないので、省かずに進めます: ${error}`);
   }
-  process.exitCode = isDocsOnly(names.split("\n").filter(Boolean)) ? 0 : 1;
+  process.exitCode = isDocsOnly(names.split(/\r?\n/).filter(Boolean)) ? 0 : 1;
 }

@@ -531,6 +531,7 @@ Codex 在联网或保存修改记录时，会请求你的许可，这很正常�
 | 情况 | 怎么做 |
 |---|---|
 | 只是查看：`git status`、`git diff`、`git fetch`、`gh pr view`、`gh pr list`、`gh pr checks`、`gh run view`、`gh api user` | 可以允许 |
+| 检查环境时的 `git config --local user.email`、`user.name`（把提交记录里的邮箱换成 GitHub 的匿名地址） | 可以允许 |
 | 你刚同意开始或提交，看到 `git switch`、`git add`、`git commit`、`git pull`、`git merge origin/main`、`gh pr create`、`gh pr edit` | 可以允许 |
 | 同意提交后的 `gh pr merge --auto --merge`（**有 `--auto`**） | 可以允许。这只是预约：检查通过，并且 kiryuin 批准之后，才会自动采用 |
 | 处理意见时，在 GitHub 上回复意见、标记为已解决（`gh api … comments`、`resolveReviewThread`） | 你同意修改方法后，可以允许 |
