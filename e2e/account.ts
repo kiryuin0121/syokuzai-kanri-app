@@ -1,49 +1,109 @@
-import { test as base, expect, type Page } from "@playwright/test";
+import {
+  type APIRequestContext,
+  test as base,
+  expect,
+  type Page,
+} from "@playwright/test";
 
-export const newAccount = () => ({
+export type Credentials = { email: string; password: string };
+type Session = Awaited<ReturnType<APIRequestContext["storageState"]>>;
+
+export const newAccount = (): Credentials => ({
   email: `e2e-${crypto.randomUUID()}@example.com`,
   password: crypto.randomUUID(),
 });
 
-export async function signUp(
-  page: Page,
-  { email, password }: ReturnType<typeof newAccount>,
-) {
-  await page.goto("/login", { waitUntil: "networkidle" });
-  await page.getByRole("tab", { name: "新規登録" }).click();
-  await page.getByLabel("メールアドレス").fill(email);
-  await page.getByLabel("パスワード", { exact: true }).fill(password);
-  const submit = page.getByRole("button", { name: "登録する" });
-  const limited = page.getByText("試した回数が多すぎます");
-  await submit.click();
-  // 続けて登録すると回数の制限に当たるので、待ってから押し直す
+/** 登録の画面を通さずに、アカウントを作ってログインする */
+export async function createAccount(api: APIRequestContext, baseURL = "") {
+  const account = newAccount();
+  // 続けて登録すると回数の制限に当たるので、通るまで繰り返す
   await expect(async () => {
-    if (await limited.isVisible()) await submit.click();
-    await expect(page).toHaveURL("/", { timeout: 5_000 });
-  }).toPass({ intervals: [6_000], timeout: 40_000 });
+    const res = await api.post("/api/auth/sign-up/email", {
+      data: { ...account, name: account.email },
+      headers: { origin: baseURL },
+    });
+    expect(res.status()).toBe(200);
+  }).toPass({ intervals: [3_000], timeout: 60_000 });
+  return account;
 }
 
-/** 新しいアカウントで始め、終わったらアカウントごと消す */
-export const test = base.extend<{ account: ReturnType<typeof newAccount> }>({
+/** ログインする。アカウントがなければ false */
+export async function signIn(
+  api: APIRequestContext,
+  data: Credentials,
+  baseURL = "",
+) {
+  let status = 0;
+  await expect(async () => {
+    const res = await api.post("/api/auth/sign-in/email", {
+      data,
+      headers: { origin: baseURL },
+    });
+    status = res.status();
+    expect([200, 401]).toContain(status);
+  }).toPass({ intervals: [3_000], timeout: 60_000 });
+  return status === 200;
+}
+
+export async function deleteAccount(api: APIRequestContext, baseURL = "") {
+  await api.post("/api/auth/delete-user", {
+    data: {},
+    headers: { origin: baseURL },
+  });
+}
+
+/**
+ * 同時に動く組ごとに、アカウントを1つ作って使い回し、最後に消す。
+ * 在庫は、テストの初めに openPantry で入れ直す。
+ */
+export const test = base.extend<
+  object,
+  { account: Credentials & { session: Session } }
+>({
   account: [
-    async ({ page, baseURL }, use) => {
-      const account = newAccount();
-      await signUp(page, account);
-      await use(account);
-      await page.request.post("/api/auth/delete-user", {
-        data: {},
-        headers: { origin: baseURL ?? "" },
-      });
+    async ({ playwright }, use, { project }) => {
+      const { baseURL } = project.use;
+      const api = await playwright.request.newContext({ baseURL });
+      const account = await createAccount(api, baseURL);
+      await use({ ...account, session: await api.storageState() });
+      await deleteAccount(api, baseURL);
+      await api.dispose();
     },
-    { auto: true },
+    { scope: "worker", timeout: 90_000 },
   ],
+  storageState: ({ account }, use) => use(account.session),
+  page: async ({ page }, use) => {
+    await use(page);
+    // 送っている途中の操作が、次のテストの在庫に混ざらないようにする
+    if (new URL(page.url()).pathname === "/") await sent(page);
+  },
 });
 
 export { expect };
 
+/** 操作をすべてサーバーへ送り終えるのを待つ */
+export async function sent(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Object.entries(localStorage)
+          .filter(([key]) => key.startsWith("pantry-outbox:"))
+          .every(([, value]) => JSON.parse(value).state.ops.length === 0),
+      ),
+    )
+    .toBe(true);
+}
+
 /** 見た目を確かめたい時だけ、SHOTS に渡したフォルダへ画面を残す */
 export async function shot(page: Page, name: string) {
   if (!process.env.SHOTS) return;
-  await page.waitForTimeout(900);
+  // 動きが終わり、続けて撮った2枚が同じになるまで待つ
+  let last = await page.screenshot();
+  await expect(async () => {
+    const next = await page.screenshot();
+    const same = next.equals(last);
+    last = next;
+    expect(same).toBe(true);
+  }).toPass({ intervals: [200] });
   await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
 }

@@ -107,7 +107,7 @@
             "noProcessEnv": "off"
           },
           "nursery": {
-            "noPlaywrightWaitForTimeout": "warn",
+            "noPlaywrightWaitForTimeout": "error",
             "noPlaywrightMissingAwait": "error",
             "noPlaywrightElementHandle": "error",
             "noPlaywrightUselessAwait": "error"
