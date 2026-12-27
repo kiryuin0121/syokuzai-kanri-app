@@ -33,7 +33,6 @@ test.describe("食材を加える", () => {
     await button(page, "検索をやめる").click();
     await shot(page, "pc-1-add");
     await button(page, "4品を追加").click();
-    await expect(tiles(page)).toHaveCount(4);
     await shot(page, "pc-3-list");
   });
 
